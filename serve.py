@@ -79,10 +79,10 @@ def wait_for_tailnet():
         if ip and ip != bound:
             try:
                 serve(ip, "TAILNET")   # blocks for the life of the process
+                bound = ip
             except OSError as e:
                 log(f"tailnet bind on {ip} failed: {e}")
                 time.sleep(10)
-            bound = ip
         time.sleep(10)
 
 
