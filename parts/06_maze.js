@@ -104,12 +104,12 @@ function mazeMoveForward() {
   const edge = cellEdge(m, p.x, p.y, d.side, G.lightSteps > 0);
   if (edge === 'wall') {
     sfxBump();
-    showMazeModal('OUCH!<br><span style="font-size:11px; color:#aaa">A SOLID WALL BLOCKS YOUR PATH.</span>', 900);
+    showMazeModal('OUCH!<br><span style="font-size:11px; color:var(--crt-mid)">A SOLID WALL BLOCKS YOUR PATH.</span>', 900);
     return;
   }
   if (edge === 'door' || edge === 'secret') {
     sfxBump();
-    showMazeModal('A CLOSED DOOR BLOCKS THE WAY.<br><span style="font-size:11px; color:#42e8ff">PRESS (K) TO KICK IT OPEN.</span>', 1200);
+    showMazeModal('A CLOSED DOOR BLOCKS THE WAY.<br><span style="font-size:11px; color:var(--crt-hi)">PRESS (K) TO KICK IT OPEN.</span>', 1200);
     return;
   }
   const nx = p.x + d.dx, ny = p.y + d.dy;
@@ -160,7 +160,7 @@ function mazeKickDoor() {
   if (!dr.open) {
     if (dr.locked && Math.random() < 0.35) {
       sfxBump();
-      showMazeModal('THE DOOR IS STUCK!<br><span style="font-size:11px; color:#ffcc44">TRY KICKING IT AGAIN.</span>', 900);
+      showMazeModal('THE DOOR IS STUCK!<br><span style="font-size:11px; color:var(--crt-hi)">TRY KICKING IT AGAIN.</span>', 900);
       return;
     }
     dr.open = true;
@@ -206,7 +206,7 @@ function mazeSearch() {
     }
     if (foundAny) {
       sfxHeal();
-      showMazeModal('<span style="color:#42e8ff">SECRET DOOR DISCOVERED!</span>', 1600);
+      showMazeModal('<span style="color:var(--crt-hi)">SECRET DOOR DISCOVERED!</span>', 1600);
       renderMaze();
     } else {
       showMazeModal('YOU FIND NOTHING.', 1100);
@@ -249,9 +249,9 @@ function renderCamp(notice) {
   setTopBand('CAMP', 'LEVEL ' + G.floor + ' &nbsp;|&nbsp; ' + m.player.x + 'E, ' + m.player.y + 'N');
 
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#42e8ff; color:#42e8ff; padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>CAMP</span><span style="color:#aaa; font-size:11px">IN THE MAZE</span></div>' +
+      '<div class="wiz-box-title"><span>CAMP</span><span style="color:var(--crt-mid); font-size:11px">IN THE MAZE</span></div>' +
       '<div class="wiz-menu">' +
         '<button class="wiz-opt" data-action="inspect"><span><span class="key">#)</span>INSPECT</span><span class="dim">PRESS 1-6 TO INSPECT / EQUIP CHARACTER</span></button>' +
         '<button class="wiz-opt" data-action="r"><span><span class="key">R)</span>EORDER</span><span class="dim">CHANGE FRONT (1-3) &amp; BACK (4-6) ORDER</span></button>' +

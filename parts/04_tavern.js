@@ -7,9 +7,9 @@ function renderTavern(notice) {
 
   const inTavern = G.roster.filter(c => !G.party.includes(c.id));
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#42e8ff; color:#42e8ff">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi)">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>GILGAMESH\'S TAVERN</span><span style="color:#aaa; font-size:11px">AVAILABLE IN TAVERN: ' + inTavern.length + '</span></div>' +
+      '<div class="wiz-box-title"><span>GILGAMESH\'S TAVERN</span><span style="color:var(--crt-mid); font-size:11px">AVAILABLE IN TAVERN: ' + inTavern.length + '</span></div>' +
       '<div class="wiz-menu">' +
         '<button class="wiz-opt" data-action="a"' + (G.party.length >= 6 || !inTavern.length ? ' disabled' : '') + '><span><span class="key">A)</span>DD</span><span class="dim">ADD CHARACTER FROM TAVERN ROSTER TO PARTY</span></button>' +
         '<button class="wiz-opt" data-action="r"' + (!G.party.length ? ' disabled' : '') + '><span><span class="key">R)</span>EMOVE</span><span class="dim">REMOVE MEMBER FROM ACTIVE PARTY</span></button>' +
@@ -19,7 +19,7 @@ function renderTavern(notice) {
         '<button class="wiz-opt" data-action="l"><span><span class="key">L</span><span class="diamond">&diams;</span>EAVE</span><span class="dim">RETURN TO CASTLE</span></button>' +
       '</div>' +
     '</div>' +
-    '<div style="color:#888; font-size:11px; margin-top:4px; padding:0 4px">PRESS 1-6 TO INSPECT ANY PARTY MEMBER.</div>'
+    '<div style="color:var(--crt-mid); font-size:11px; margin-top:4px; padding:0 4px">PRESS 1-6 TO INSPECT ANY PARTY MEMBER.</div>'
   );
 
   renderRoster();
@@ -125,7 +125,7 @@ function renderReorder(doneFn, pickList) {
   setMenuHtml(
     '<div class="wiz-box">' +
       '<div class="wiz-box-title"><span>REORDER PARTY — SLOT ' + slotNum + ' (' + rowType + ')</span><span>ESC CANCEL</span></div>' +
-      '<div style="color:#42e8ff; font-size:12px; margin-bottom:6px">NEW ORDER: ' +
+      '<div style="color:var(--crt-hi); font-size:12px; margin-bottom:6px">NEW ORDER: ' +
         (chosen.length ? chosen.map((id, i) => (i + 1) + '.' + G.roster.find(x => x.id === id).name).join('  ') : '(SELECT SLOT 1 FIRST)') +
       '</div>' +
       '<div class="wiz-menu">' +
@@ -153,7 +153,7 @@ function renderTrainingGrounds(notice) {
   showStage('menu');
   setTopBand('TRAINING GROUNDS', 'ROSTER: ' + G.roster.length + ' CHARACTERS');
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#58e858; color:#58e858">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi)">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
       '<div class="wiz-box-title"><span>TRAINING GROUNDS</span></div>' +
       '<div class="wiz-menu">' +
@@ -241,7 +241,7 @@ function renderChargen() {
     setMenuHtml(
       '<div class="wiz-box" style="text-align:center; padding:20px">' +
         '<div style="margin-bottom:12px">ENTER A NAME FOR YOUR CHARACTER:</div>' +
-        '<div><span style="color:#42e8ff; margin-right:6px">&gt;</span><input id="cg-name" class="wiz-input" maxlength="14" value="' + escapeHtml(cg.name) + '" placeholder="NAME"><span style="color:#42e8ff; margin-left:6px">&larr;</span></div>' +
+        '<div><span style="color:var(--crt-hi); margin-right:6px">&gt;</span><input id="cg-name" class="wiz-input" maxlength="14" value="' + escapeHtml(cg.name) + '" placeholder="NAME"><span style="color:var(--crt-hi); margin-left:6px">&larr;</span></div>' +
         '<div style="margin-top:14px"><button class="wiz-btn" data-action="next">ENTER TO CONTINUE</button> <button class="wiz-btn" data-action="cancel">ESC CANCEL</button></div>' +
       '</div>'
     );
@@ -340,23 +340,23 @@ function renderChargen() {
             '<span class="dim">HD d' + cd.hd + '</span>' +
           '</button>'
         ).join('')
-      : '<div style="color:#ff5555; font-size:12px; padding:6px">ALLOCATE POINTS TO QUALIFY FOR A CLASS (E.G. STR 11, IQ 11, PIE 11, OR AGI 11)</div>';
+      : '<div style="color:var(--crt-hi); font-size:12px; padding:6px">ALLOCATE POINTS TO QUALIFY FOR A CLASS (E.G. STR 11, IQ 11, PIE 11, OR AGI 11)</div>';
 
     setMenuHtml(
       '<div class="wiz-cols">' +
         '<div class="wiz-col wiz-box">' +
-          '<div class="wiz-box-title"><span>ATTRIBUTES</span><span style="color:#ffcc44">BONUS ' + cg.bonus + '</span></div>' +
+          '<div class="wiz-box-title"><span>ATTRIBUTES</span><span style="color:var(--crt-hi)">BONUS ' + cg.bonus + '</span></div>' +
           statRows +
           '<div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap">' +
             '<button class="wiz-btn" data-action="reroll">R)EROLL BONUS</button>' +
           '</div>' +
         '</div>' +
         '<div class="wiz-col wiz-box">' +
-          '<div class="wiz-box-title"><span>AVAILABLE CLASSES</span><span style="color:#42e8ff; font-size:11px">' + (cg.bonus > 0 ? 'SPEND ALL BONUS FIRST' : 'PICK A CLASS') + '</span></div>' +
+          '<div class="wiz-box-title"><span>AVAILABLE CLASSES</span><span style="color:var(--crt-hi); font-size:11px">' + (cg.bonus > 0 ? 'SPEND ALL BONUS FIRST' : 'PICK A CLASS') + '</span></div>' +
           '<div class="wiz-menu">' + classList + '</div>' +
         '</div>' +
       '</div>' +
-      '<div style="color:#aaa; font-size:11px; text-align:center; margin-top:4px">&uarr;/&darr; MOVE POINTER &bull; &rarr;/+ ADD POINT &bull; &larr;/- REMOVE POINT &bull; SPEND ALL BONUS THEN PICK CLASS (1-' + Math.max(1, eligible.length) + ')</div>'
+      '<div style="color:var(--crt-mid); font-size:11px; text-align:center; margin-top:4px">&uarr;/&darr; MOVE POINTER &bull; &rarr;/+ ADD POINT &bull; &larr;/- REMOVE POINT &bull; SPEND ALL BONUS THEN PICK CLASS (1-' + Math.max(1, eligible.length) + ')</div>'
     );
 
     renderKeystrip([
@@ -448,7 +448,7 @@ function renderCharInspect(charId, returnFn, notice) {
         '</button>'
       );
     } else {
-      invSlots.push('<div style="color:#444; padding:2px 4px; font-size:12px">' + (i + 1) + ') ---</div>');
+      invSlots.push('<div style="color:var(--crt-dim); padding:2px 4px; font-size:12px">' + (i + 1) + ') ---</div>');
     }
   }
 
@@ -457,9 +457,9 @@ function renderCharInspect(charId, returnFn, notice) {
   const known = spellsKnownFor(c).map(s => s.id + '(' + s.lvl + ')').join(', ') || 'NONE';
 
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#42e8ff; color:#42e8ff; padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>' + escapeHtml(c.name) + ' &nbsp; L ' + c.level + ' ' + classCode(c) + ' ' + c.race + '</span><span style="color:#58e858">STATUS: ' + c.status + '</span></div>' +
+      '<div class="wiz-box-title"><span>' + escapeHtml(c.name) + ' &nbsp; L ' + c.level + ' ' + classCode(c) + ' ' + c.race + '</span><span style="color:var(--crt-hi)">STATUS: ' + c.status + '</span></div>' +
       '<div class="wiz-cols">' +
         '<div class="wiz-col" style="font-size:12px; line-height:1.6">' +
           '<div>STRENGTH <b>' + c.stats.str + '</b> &nbsp;&nbsp; VITALITY <b>' + c.stats.vit + '</b></div>' +
@@ -472,9 +472,9 @@ function renderCharInspect(charId, returnFn, notice) {
           '<div class="spell-summary">MAGE ' + mageStr + ' &nbsp; PRST ' + prstStr + '</div>' +
         '</div>' +
       '</div>' +
-      '<div style="font-size:11px; color:#aaa; margin-top:4px; border-top:1px solid #333; padding-top:4px">SPELLS: ' + escapeHtml(known) + '</div>' +
-      '<div style="margin-top:6px; border-top:1px solid #555; padding-top:4px">' +
-        '<div style="font-size:11px; color:#ffcc44; margin-bottom:2px">INVENTORY (CLICK OR PRESS 1-8 TO EQUIP/UNEQUIP, * = EQUIPPED):</div>' +
+      '<div style="font-size:11px; color:var(--crt-mid); margin-top:4px; border-top:1px solid var(--crt-dim); padding-top:4px">SPELLS: ' + escapeHtml(known) + '</div>' +
+      '<div style="margin-top:6px; border-top:1px solid var(--crt-dim); padding-top:4px">' +
+        '<div style="font-size:11px; color:var(--crt-hi); margin-bottom:2px">INVENTORY (CLICK OR PRESS 1-8 TO EQUIP/UNEQUIP, * = EQUIPPED):</div>' +
         '<div class="inv-grid">' + invSlots.join('') + '</div>' +
       '</div>' +
       '<div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap">' +

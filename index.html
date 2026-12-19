@@ -3,51 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WIZARDRY I — Proving Grounds of the Mad Overlord</title>
+<title>WIZARDRY I — Apple IIe Green CRT</title>
 <style>
+  :root {
+    /* Apple IIe Monitor /// P31 Green-Phosphor Monochrome CRT */
+    --crt-outer: #010402;
+    --crt-bg:    #020a04;
+    --crt-faint: #0a2912;
+    --crt-dim:   #17732e;
+    --crt-mid:   #28b84c;
+    --crt-fg:    #39ff6a;
+    --crt-hi:    #b4ffc6;
+    --crt-glow:  rgba(57, 255, 106, 0.42);
+  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 100%; height: 100%; background: #000; color: #f2f2f2; }
+  html, body { width: 100%; height: 100%; background: var(--crt-outer); color: var(--crt-fg); }
   body {
     font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Courier New', monospace;
     display: flex; align-items: center; justify-content: center;
     min-height: 100vh; padding: 8px;
-    background: #040404;
+    background: radial-gradient(circle at 50% 50%, #051409 0%, #010402 72%);
     -webkit-font-smoothing: none;
   }
 
-  /* Classic Apple II / DOS Wizardry 4:3 bordered frame */
+  /* Classic Apple IIe single-color green CRT monitor frame */
   #screen {
     width: 820px; max-width: 100%;
     height: 640px; max-height: calc(100vh - 16px);
-    background: #000;
-    border: 3px solid #f2f2f2;
-    outline: 2px solid #000;
-    box-shadow: 0 0 0 1px #555, 0 0 48px rgba(0,0,0,0.95);
+    background: var(--crt-bg);
+    color: var(--crt-fg);
+    border: 3px solid var(--crt-fg);
+    border-radius: 6px;
+    outline: 2px solid var(--crt-bg);
+    box-shadow:
+      0 0 0 1px var(--crt-dim),
+      0 0 28px rgba(57, 255, 106, 0.16),
+      0 0 64px rgba(0, 0, 0, 0.95),
+      inset 0 0 48px rgba(57, 255, 106, 0.06);
+    text-shadow: 0 0 5px var(--crt-glow);
     display: flex; flex-direction: column;
     position: relative;
     overflow: hidden;
     text-transform: uppercase;
     letter-spacing: 0.7px;
   }
-  /* Subtle CRT scanline texture */
+  /* Authentic CRT phosphor scanlines + subtle glass vignette */
   #screen::after {
     content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 50;
-    background: repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 3px);
+    background:
+      repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.24) 0 1px, rgba(57, 255, 106, 0.025) 1px 3px),
+      radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(0,0,0,0.42) 100%);
   }
 
   /* Top header / command band */
   #top-band {
     flex: 0 0 auto;
-    border-bottom: 2px solid #f2f2f2;
+    border-bottom: 2px solid var(--crt-fg);
     padding: 5px 10px;
     min-height: 30px;
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    font-size: 13px; font-weight: bold; color: #fff;
-    background: #000;
+    font-size: 13px; font-weight: bold; color: var(--crt-hi);
+    background: var(--crt-bg);
   }
   #top-band.centered { justify-content: center; letter-spacing: 2px; }
-  #top-band .meta { font-size: 11px; color: #42e8ff; font-weight: normal; }
-  #top-band .light-ind { color: #f048e0; margin-left: 8px; }
+  #top-band .meta { font-size: 11px; color: var(--crt-fg); font-weight: normal; }
+  #top-band .light-ind {
+    background: var(--crt-fg); color: var(--crt-bg); text-shadow: none;
+    padding: 0 4px; margin-left: 8px; font-weight: bold;
+  }
 
   /* Main middle stage */
   #stage {
@@ -56,10 +80,10 @@
     display: flex; flex-direction: column;
     position: relative;
     overflow: hidden;
-    background: #000;
+    background: var(--crt-bg);
   }
 
-  /* Maze viewport + optional Grid Cartographer side automap */
+  /* Maze viewport + optional side automap */
   #maze-stage {
     display: none; flex: 1 1 auto; min-height: 0;
     position: relative;
@@ -67,38 +91,39 @@
   #maze-stage.active { display: flex; }
   #viewport-wrap {
     flex: 1 1 auto; position: relative; min-width: 0; min-height: 0;
-    background: #000; overflow: hidden;
+    background: var(--crt-bg); overflow: hidden;
   }
   #view { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 
   #automap-wrap {
     display: none;
     flex: 0 0 44%;
-    border-left: 2px solid #f2f2f2;
-    background: #000;
+    border-left: 2px solid var(--crt-fg);
+    background: var(--crt-bg);
     position: relative;
     flex-direction: column;
   }
   #automap-wrap.show { display: flex; }
   #automap-hdr {
-    border-bottom: 1px solid #888;
-    padding: 3px 8px; font-size: 11px; color: #42e8ff;
+    border-bottom: 1px solid var(--crt-dim);
+    padding: 3px 8px; font-size: 11px; color: var(--crt-hi);
     display: flex; justify-content: space-between;
   }
   #automap-canvas { flex: 1 1 auto; width: 100%; min-height: 0; display: block; }
 
-  /* Centered double-bordered Wizardry modal (e.g. SEARCHING.... / messages) */
+  /* Centered double-bordered Wizardry modal (e.g. SEARCHING....) */
   #maze-modal {
     display: none;
     position: absolute; left: 50%; top: 50%;
     transform: translate(-50%, -50%);
-    background: #000;
-    border: 2px solid #f2f2f2;
-    box-shadow: 0 0 0 3px #000, 0 0 0 5px #f2f2f2;
+    background: var(--crt-bg);
+    border: 2px solid var(--crt-fg);
+    box-shadow: 0 0 0 3px var(--crt-bg), 0 0 0 5px var(--crt-fg), 0 0 18px rgba(57,255,106,0.28);
     padding: 12px 22px;
     min-width: 240px; max-width: 86%;
     text-align: center;
     font-size: 14px; line-height: 1.5;
+    color: var(--crt-hi);
     z-index: 10;
   }
   #maze-modal.show { display: block; }
@@ -106,33 +131,33 @@
   /* Maze bottom 1-2 line status ticker above roster */
   #maze-msg {
     flex: 0 0 auto;
-    border-top: 2px solid #f2f2f2;
+    border-top: 2px solid var(--crt-fg);
     padding: 5px 10px;
     min-height: 44px; max-height: 58px;
     overflow-y: auto;
     font-size: 12px; line-height: 1.4;
-    background: #000;
+    background: var(--crt-bg);
     display: none;
   }
   #maze-msg.show { display: block; }
-  #maze-msg .m-good { color: #58e858; }
-  #maze-msg .m-bad { color: #ff5555; }
-  #maze-msg .m-warn { color: #ffcc44; }
-  #maze-msg .m-cyan { color: #42e8ff; }
-  #maze-msg .m-mag { color: #f048e0; }
-  #maze-msg .m-dim { color: #9a9a9a; }
+  #maze-msg .m-good { color: var(--crt-hi); }
+  #maze-msg .m-bad  { background: var(--crt-fg); color: var(--crt-bg); text-shadow: none; padding: 0 4px; display: inline-block; }
+  #maze-msg .m-warn { color: var(--crt-hi); font-weight: bold; }
+  #maze-msg .m-cyan { color: var(--crt-hi); }
+  #maze-msg .m-mag  { color: var(--crt-hi); font-weight: bold; }
+  #maze-msg .m-dim  { color: var(--crt-mid); }
 
-  /* Banded Combat / Chest Stage (matches video screenshot exactly) */
+  /* Banded Combat / Chest Stage */
   #combat-stage {
     display: none; flex: 1 1 auto; min-height: 0;
     flex-direction: column;
-    background: #000;
+    background: var(--crt-bg);
   }
   #combat-stage.active { display: flex; }
 
   #combat-top {
     flex: 0 0 auto;
-    border-bottom: 2px solid #f2f2f2;
+    border-bottom: 2px solid var(--crt-fg);
     padding: 6px 14px;
     min-height: 52px;
     font-size: 13px; line-height: 1.45;
@@ -141,41 +166,40 @@
     display: flex; justify-content: space-between; align-items: center;
     padding: 1px 0;
   }
-  .enemy-row.dead { color: #555; text-decoration: line-through; }
-  .enemy-row .en-tag { color: #42e8ff; margin-left: 8px; font-size: 11px; }
+  .enemy-row.dead { color: var(--crt-dim); text-decoration: line-through; }
+  .enemy-row .en-tag { color: var(--crt-hi); margin-left: 8px; font-size: 11px; }
 
   #combat-mid {
     flex: 1 1 auto; min-height: 0;
-    border-bottom: 2px solid #f2f2f2;
+    border-bottom: 2px solid var(--crt-fg);
     padding: 8px 14px;
     overflow-y: auto;
     font-size: 13px; line-height: 1.5;
     display: flex; flex-direction: column; justify-content: flex-start;
   }
   #combat-mid .c-line { margin-bottom: 2px; }
-  #combat-mid .c-good { color: #58e858; }
-  #combat-mid .c-bad { color: #ff5555; }
-  #combat-mid .c-warn { color: #ffcc44; }
-  #combat-mid .c-cyan { color: #42e8ff; }
-  #combat-mid .c-mag { color: #f048e0; }
-  #combat-mid .c-dim { color: #aaa; }
+  #combat-mid .c-good { color: var(--crt-hi); }
+  #combat-mid .c-bad  { color: var(--crt-hi); font-weight: bold; }
+  #combat-mid .c-warn { color: var(--crt-fg); font-weight: bold; }
+  #combat-mid .c-cyan { color: var(--crt-hi); }
+  #combat-mid .c-mag  { color: var(--crt-hi); font-weight: bold; }
+  #combat-mid .c-dim  { color: var(--crt-mid); }
 
   #combat-portrait-band {
     flex: 0 0 96px;
     display: flex; align-items: center; justify-content: center;
     position: relative;
-    background: #000;
+    background: var(--crt-bg);
   }
-  /* Horizontal divider lines flanking the center portrait frame, like the original */
   #combat-portrait-band::before, #combat-portrait-band::after {
-    content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: #f2f2f2;
+    content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--crt-fg);
   }
   #combat-portrait-band::before { left: 16%; }
   #combat-portrait-band::after { right: 16%; }
   #portrait-box {
     width: 112px; height: 84px;
-    border: 2px solid #f2f2f2;
-    background: #000;
+    border: 2px solid var(--crt-fg);
+    background: var(--crt-bg);
     display: flex; align-items: center; justify-content: center;
     z-index: 2;
   }
@@ -187,21 +211,21 @@
     flex-direction: column;
     padding: 10px 16px;
     overflow-y: auto;
-    background: #000;
+    background: var(--crt-bg);
     font-size: 13px; line-height: 1.5;
   }
   #menu-stage.active { display: flex; }
 
   .wiz-box {
-    border: 2px solid #f2f2f2;
+    border: 2px solid var(--crt-fg);
     padding: 10px 14px;
     margin: 4px 0;
-    background: #000;
+    background: var(--crt-bg);
   }
   .wiz-box-title {
-    color: #fff; font-weight: bold; letter-spacing: 1.5px;
+    color: var(--crt-hi); font-weight: bold; letter-spacing: 1.5px;
     margin-bottom: 6px; padding-bottom: 4px;
-    border-bottom: 1px solid #666;
+    border-bottom: 1px solid var(--crt-dim);
     display: flex; justify-content: space-between; align-items: center;
   }
   .wiz-menu {
@@ -209,19 +233,26 @@
     align-items: flex-start;
   }
   .wiz-opt {
-    background: none; border: none; color: #f2f2f2;
+    background: none; border: none; color: var(--crt-fg);
     font-family: inherit; font-size: 13px; letter-spacing: 1px;
     text-transform: uppercase; cursor: pointer;
+    text-shadow: inherit;
     padding: 2px 6px; text-align: left; width: 100%;
     display: flex; justify-content: space-between; gap: 12px;
   }
-  .wiz-opt:hover:not(:disabled) { background: #1e1e1e; color: #42e8ff; }
-  .wiz-opt:disabled { color: #555; cursor: default; }
-  .wiz-opt .key { color: #fff; font-weight: bold; }
-  .wiz-opt .diamond { color: #f048e0; }
-  .wiz-opt .dim { color: #888; font-size: 11px; }
-  .wiz-opt .useless { color: #ff5555; font-size: 11px; }
-  .wiz-opt .price { color: #ffcc44; }
+  .wiz-opt:hover:not(:disabled) {
+    background: var(--crt-fg); color: var(--crt-bg); text-shadow: none;
+  }
+  .wiz-opt:hover:not(:disabled) span { color: var(--crt-bg); text-shadow: none; }
+  .wiz-opt:disabled { color: var(--crt-dim); cursor: default; text-shadow: none; }
+  .wiz-opt .key { color: var(--crt-hi); font-weight: bold; }
+  .wiz-opt .diamond { color: var(--crt-hi); }
+  .wiz-opt .dim { color: var(--crt-mid); font-size: 11px; }
+  .wiz-opt .useless {
+    background: var(--crt-fg); color: var(--crt-bg); text-shadow: none;
+    font-size: 11px; padding: 0 4px; font-weight: bold;
+  }
+  .wiz-opt .price { color: var(--crt-hi); }
 
   .wiz-cols { display: flex; gap: 12px; flex-wrap: wrap; }
   .wiz-col { flex: 1 1 240px; min-width: 0; }
@@ -230,37 +261,40 @@
     display: flex; justify-content: space-between; align-items: center;
     padding: 2px 6px; font-size: 13px;
   }
-  .stat-row.active { background: #1a1a1a; color: #42e8ff; }
+  .stat-row.active { background: var(--crt-faint); color: var(--crt-hi); }
   .stat-btn {
-    background: #000; color: #fff; border: 1px solid #888;
+    background: var(--crt-bg); color: var(--crt-fg); border: 1px solid var(--crt-fg);
     font-family: inherit; font-size: 12px; padding: 0 6px; cursor: pointer;
-    margin-left: 3px;
+    margin-left: 3px; text-shadow: inherit;
   }
-  .stat-btn:hover:not(:disabled) { border-color: #42e8ff; color: #42e8ff; }
+  .stat-btn:hover:not(:disabled) { background: var(--crt-fg); color: var(--crt-bg); text-shadow: none; }
   .stat-btn:disabled { opacity: 0.3; cursor: default; }
 
   .wiz-input {
-    background: #000; color: #42e8ff; border: 2px solid #f2f2f2;
+    background: var(--crt-bg); color: var(--crt-hi); border: 2px solid var(--crt-fg);
     font-family: inherit; font-size: 16px; letter-spacing: 2px;
     padding: 6px 12px; text-transform: uppercase; width: 240px;
-    outline: none;
+    outline: none; text-shadow: inherit;
   }
   .wiz-btn {
-    background: #000; color: #f2f2f2; border: 2px solid #f2f2f2;
+    background: var(--crt-bg); color: var(--crt-fg); border: 2px solid var(--crt-fg);
     font-family: inherit; font-size: 12px; letter-spacing: 1px;
     padding: 5px 12px; cursor: pointer; text-transform: uppercase;
+    text-shadow: inherit;
   }
-  .wiz-btn:hover:not(:disabled) { background: #f2f2f2; color: #000; }
+  .wiz-btn:hover:not(:disabled) { background: var(--crt-fg); color: var(--crt-bg); text-shadow: none; }
   .wiz-btn:disabled { opacity: 0.35; cursor: default; }
-  .wiz-btn.accent { border-color: #f048e0; color: #f048e0; }
-  .wiz-btn.accent:hover { background: #f048e0; color: #000; }
+  .wiz-btn.accent {
+    background: var(--crt-fg); color: var(--crt-bg); text-shadow: none; font-weight: bold;
+  }
+  .wiz-btn.accent:hover { background: var(--crt-hi); color: var(--crt-bg); }
 
-  /* Persistent Bottom Party Roster Band (full width, exact Wizardry columns) */
+  /* Persistent Bottom Party Roster Band */
   #roster-band {
     flex: 0 0 auto;
-    border-top: 2px solid #f2f2f2;
+    border-top: 2px solid var(--crt-fg);
     padding: 5px 10px 6px 10px;
-    background: #000;
+    background: var(--crt-bg);
     font-size: 13px; line-height: 1.42;
   }
   #roster-band.hidden { display: none; }
@@ -271,50 +305,55 @@
     align-items: center;
   }
   .roster-hdr {
-    color: #fff; font-weight: bold;
-    border-bottom: 1px solid #444;
+    color: var(--crt-hi); font-weight: bold;
+    border-bottom: 1px solid var(--crt-dim);
     padding: 0 2px 2px 2px; margin-bottom: 2px;
   }
   .roster-row {
     cursor: pointer; padding: 0 2px;
   }
-  .roster-row:hover { background: #141414; }
-  .roster-row.active-turn { background: #182028; color: #42e8ff; }
-  .roster-row.back-row { border-top: 1px dotted #282828; }
-  .roster-row .r-num { color: #ccc; }
-  .roster-row .r-name { color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .roster-row .r-cls { color: #ddd; }
+  .roster-row:hover { background: var(--crt-faint); }
+  .roster-row.active-turn {
+    background: var(--crt-fg); color: var(--crt-bg); text-shadow: none;
+  }
+  .roster-row.active-turn span { color: var(--crt-bg); text-shadow: none; }
+  .roster-row.back-row { border-top: 1px dotted var(--crt-dim); }
+  .roster-row .r-num { color: var(--crt-mid); }
+  .roster-row .r-name { color: var(--crt-hi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .roster-row .r-cls { color: var(--crt-fg); }
   .roster-grid .r-ac, .roster-grid .r-hp { text-align: right; }
   .roster-grid .r-stat { text-align: right; font-weight: bold; }
-  .st-ok { color: #f2f2f2; }
-  .st-act { color: #42e8ff; }
-  .st-poison { color: #58e858; }
-  .st-asleep { color: #42e8ff; }
-  .st-paraly { color: #f048e0; }
-  .st-dead, .st-ashes { color: #ff5555; }
-  .roster-empty { color: #666; padding: 8px 0; text-align: center; font-size: 12px; }
+  .st-ok { color: var(--crt-fg); }
+  .st-act { color: var(--crt-hi); }
+  .st-poison, .st-asleep, .st-paraly { color: var(--crt-hi); text-decoration: underline; }
+  /* Classic Apple IIe inverse video for DEAD / ASHES */
+  .st-dead, .st-ashes {
+    background: var(--crt-fg); color: var(--crt-bg); text-shadow: none;
+    padding: 0 4px; justify-self: end;
+  }
+  .roster-empty { color: var(--crt-mid); padding: 8px 0; text-align: center; font-size: 12px; }
 
   /* Compact clickable keystrip at very bottom */
   #keystrip {
     flex: 0 0 auto;
-    border-top: 1px solid #444;
+    border-top: 1px solid var(--crt-dim);
     padding: 4px 8px;
     display: flex; flex-wrap: wrap; gap: 4px;
-    background: #060606;
+    background: var(--crt-bg);
   }
   .key-btn {
-    background: #000; color: #e8e8e8; border: 1px solid #777;
+    background: var(--crt-bg); color: var(--crt-fg); border: 1px solid var(--crt-mid);
     padding: 3px 8px; font-size: 11px; font-family: inherit;
     cursor: pointer; letter-spacing: 0.8px; text-transform: uppercase;
-    user-select: none;
+    user-select: none; text-shadow: inherit;
   }
-  .key-btn:hover:not(.disabled) { background: #f2f2f2; color: #000; border-color: #f2f2f2; }
+  .key-btn:hover:not(.disabled) { background: var(--crt-fg); color: var(--crt-bg); border-color: var(--crt-fg); text-shadow: none; }
   .key-btn.disabled { opacity: 0.3; cursor: default; }
 
   /* Full-screen Title / Help Overlay */
   #overlay {
     position: absolute; inset: 0; display: none;
-    background: #000; z-index: 30;
+    background: var(--crt-bg); z-index: 30;
     flex-direction: column; align-items: center; justify-content: space-between;
     padding: 24px 28px;
     overflow-y: auto;
@@ -323,17 +362,17 @@
   .title-logo {
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 58px; font-weight: bold; font-style: italic;
-    color: #f048e0;
+    color: var(--crt-hi);
     letter-spacing: 6px;
-    text-shadow: 2px 2px 0 #42e8ff, 0 0 18px rgba(240,72,224,0.45);
+    text-shadow: 0 0 12px rgba(57,255,106,0.7), 0 0 28px rgba(57,255,106,0.35);
     text-transform: none;
     line-height: 1.05;
   }
   .title-sub {
-    font-size: 14px; color: #fff; letter-spacing: 2px; margin-top: 6px;
+    font-size: 14px; color: var(--crt-fg); letter-spacing: 2px; margin-top: 6px;
   }
   .title-subtitle {
-    font-size: 11px; color: #42e8ff; letter-spacing: 2.5px; margin-top: 3px;
+    font-size: 11px; color: var(--crt-mid); letter-spacing: 2.5px; margin-top: 3px;
   }
   #title-sprite-stage {
     display: flex; align-items: center; justify-content: center; gap: 36px;
@@ -341,8 +380,8 @@
   }
   #title-canvas { width: 320px; height: 110px; image-rendering: pixelated; }
   .title-box {
-    border: 2px solid #f2f2f2;
-    box-shadow: 0 0 0 3px #000, 0 0 0 5px #f2f2f2;
+    border: 2px solid var(--crt-fg);
+    box-shadow: 0 0 0 3px var(--crt-bg), 0 0 0 5px var(--crt-fg);
     padding: 14px 24px;
     width: 100%; max-width: 520px;
     text-align: center;
@@ -355,14 +394,14 @@
     margin-top: 4px;
   }
   .spell-summary {
-    font-size: 12px; color: #42e8ff; letter-spacing: 1px;
+    font-size: 12px; color: var(--crt-hi); letter-spacing: 1px;
     margin: 4px 0;
   }
   .help-block {
     text-align: left; max-width: 660px; font-size: 12px; line-height: 1.6;
-    color: #ddd; text-transform: none; letter-spacing: 0.3px;
+    color: var(--crt-fg); text-transform: none; letter-spacing: 0.3px;
   }
-  .help-block b { color: #42e8ff; text-transform: uppercase; }
+  .help-block b { color: var(--crt-hi); text-transform: uppercase; }
 
   @media (max-width: 720px) {
     #screen { height: auto; min-height: 100vh; }
@@ -1270,7 +1309,13 @@ const SPRITES = {
   ],
 };
 
-const HGR_PAL = { W: '#f4f4f4', C: '#42e8ff', M: '#f048e0', O: '#ff9933' };
+/* Single-color Apple IIe P31 Green-Phosphor CRT luminance shades */
+const CRT_BG = '#020a04';
+const CRT_FG = '#39ff6a';
+const CRT_HI = '#b4ffc6';
+const CRT_MID = '#28b84c';
+const CRT_DIM = '#17732e';
+const HGR_PAL = { W: '#b4ffc6', C: '#39ff6a', M: '#1fa340', O: '#74ff98' };
 
 function drawSpriteTo(ctx, key, x, y, w, h) {
   const rows = SPRITES[key] || SPRITES.SKELETON;
@@ -1323,22 +1368,21 @@ function drawWireQuad(ctx, pts, fillBlack, strokeCol, lw) {
   ctx.moveTo(pts[0][0], pts[0][1]);
   for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
   ctx.closePath();
-  if (fillBlack) { ctx.fillStyle = '#000'; ctx.fill(); }
-  ctx.strokeStyle = strokeCol || '#fff';
+  if (fillBlack) { ctx.fillStyle = CRT_BG; ctx.fill(); }
+  ctx.strokeStyle = strokeCol || CRT_FG;
   ctx.lineWidth = lw || 1.6;
   ctx.stroke();
 }
 
 function drawDoorRect(ctx, z, lw, isSecret) {
-  // Classic Wizardry nested white rectangle doorway
+  // Classic Wizardry nested phosphor rectangle doorway
   const dw = 0.52, dh = (WALL_FLOOR - WALL_CEIL) * 0.78;
   const yTop = WALL_FLOOR - dh;
-  const col = isSecret ? '#42e8ff' : '#ffffff';
+  const col = isSecret ? CRT_HI : CRT_FG;
   drawWireQuad(ctx, [
     vproj(-dw / 2, yTop, z), vproj(dw / 2, yTop, z),
     vproj(dw / 2, WALL_FLOOR, z), vproj(-dw / 2, WALL_FLOOR, z),
   ], true, col, lw);
-  // Inner panel rectangle (matches 52:16 video screenshot!)
   const iw = dw * 0.72, iyTop = yTop + dh * 0.12, iyBot = WALL_FLOOR - dh * 0.08;
   drawWireQuad(ctx, [
     vproj(-iw / 2, iyTop, z), vproj(iw / 2, iyTop, z),
@@ -1353,28 +1397,34 @@ function drawSideDoor(ctx, xSide, zNear, zFar, lw, isSecret) {
   drawWireQuad(ctx, [
     vproj(xSide, yTop, z1), vproj(xSide, yTop, z2),
     vproj(xSide, WALL_FLOOR, z2), vproj(xSide, WALL_FLOOR, z1),
-  ], false, isSecret ? '#42e8ff' : '#ffffff', Math.max(1, lw * 0.85));
+  ], false, isSecret ? CRT_HI : CRT_FG, Math.max(1, lw * 0.85));
 }
 
 function drawWireframe(maze) {
   const ctx = VIEW.ctx;
   if (!ctx) return;
   const w = VIEW.w, h = VIEW.h;
-  ctx.fillStyle = '#000';
+  ctx.save();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = CRT_BG;
   ctx.fillRect(0, 0, w, h);
-  if (!maze) return;
+  if (!maze) { ctx.restore(); return; }
 
   const p = maze.player;
   const curKey = p.x + ',' + p.y;
   if (maze.dark && maze.dark[curKey] && G.lightSteps <= 0) {
-    ctx.fillStyle = '#888';
+    ctx.fillStyle = CRT_MID;
     ctx.font = 'bold 14px ui-monospace, Menlo, monospace';
     ctx.textAlign = 'center';
     ctx.fillText('IT IS PITCH DARK!', w / 2, h / 2 - 4);
     ctx.font = '11px ui-monospace, Menlo, monospace';
     ctx.fillText('(CAST MILWA FOR LIGHT)', w / 2, h / 2 + 16);
+    ctx.restore();
     return;
   }
+
+  ctx.shadowColor = 'rgba(57, 255, 106, 0.45)';
+  ctx.shadowBlur = 4;
 
   const dir = p.dir;
   const dF = DIRS[dir];
@@ -1416,7 +1466,7 @@ function drawWireframe(maze) {
     const zNear = i === 0 ? 0.30 : i;
     const zFar = i + 1;
     const lw = i === 0 ? 2.0 : i === 1 ? 1.6 : 1.25;
-    const stroke = '#ffffff';
+    const stroke = i === 0 ? CRT_HI : i === 1 ? CRT_FG : CRT_MID;
 
     // Blocking wall or door at the far end of this slice
     if (s.wA) {
@@ -1482,7 +1532,7 @@ function drawWireframe(maze) {
     const isUp = maze.stairsUp && s.cx === maze.stairsUp.x && s.cy === maze.stairsUp.y;
     const isDown = maze.stairsDown && s.cx === maze.stairsDown.x && s.cy === maze.stairsDown.y;
     if (isUp || isDown) {
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = CRT_FG;
       ctx.lineWidth = Math.max(1.1, lw * 0.85);
       const yBase = isUp ? WALL_CEIL + 0.04 : WALL_FLOOR - 0.04;
       for (let st = 0; st < 4; st++) {
@@ -1492,16 +1542,17 @@ function drawWireframe(maze) {
       }
       if (i <= 2) {
         const lbl = vproj(0, isUp ? WALL_CEIL + 0.30 : WALL_FLOOR - 0.24, zNear + (zFar - zNear) * 0.5);
-        ctx.fillStyle = '#42e8ff';
+        ctx.fillStyle = CRT_HI;
         ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
         ctx.textAlign = 'center';
         ctx.fillText(isUp ? 'STAIRS UP' : 'STAIRS DOWN', lbl[0], lbl[1]);
       }
     }
   }
+  ctx.restore();
 }
 
-/* ---------------- GRID CARTOGRAPHER-STYLE 2D AUTOMAP ---------------- */
+/* ---------------- GRID CARTOGRAPHER-STYLE 2D AUTOMAP (GREEN CRT) ---------------- */
 function drawAutomap() {
   const c = $('automap-canvas');
   if (!c) return;
@@ -1515,7 +1566,7 @@ function drawAutomap() {
   const ctx = c.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  ctx.fillStyle = '#06080a';
+  ctx.fillStyle = CRT_BG;
   ctx.fillRect(0, 0, cssW, cssH);
 
   const n = maze.size;
@@ -1524,8 +1575,8 @@ function drawAutomap() {
   const ox = Math.floor((cssW - cell * n) / 2);
   const oy = Math.floor((cssH - cell * n) / 2);
 
-  // Subtle Grid Cartographer grid lines
-  ctx.strokeStyle = '#181e24';
+  // Subtle green CRT grid lines
+  ctx.strokeStyle = '#092410';
   ctx.lineWidth = 1;
   for (let i = 0; i <= n; i++) {
     ctx.beginPath(); ctx.moveTo(ox + i * cell, oy); ctx.lineTo(ox + i * cell, oy + n * cell); ctx.stroke();
@@ -1539,7 +1590,7 @@ function drawAutomap() {
       const px = ox + x * cell;
       const py = oy + (n - 1 - y) * cell;
       const isDark = maze.dark && maze.dark[x + ',' + y];
-      ctx.fillStyle = isDark ? '#1a1525' : '#262b33';
+      ctx.fillStyle = isDark ? '#061a0b' : '#0d3618';
       ctx.fillRect(px + 1, py + 1, cell - 2, cell - 2);
 
       // Walls & Doors
@@ -1547,14 +1598,13 @@ function drawAutomap() {
         const edge = cellEdge(maze, x, y, side, false);
         const dr = doorAt(maze, x, y, side);
         if (dr && (dr.found || dr.open)) {
-          ctx.strokeStyle = dr.type === 'secret' ? '#42e8ff' : '#ffffff';
+          ctx.strokeStyle = dr.type === 'secret' ? CRT_HI : CRT_FG;
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-          // Door notch
-          ctx.fillStyle = dr.open ? '#58e858' : '#ffcc44';
+          ctx.fillStyle = dr.open ? CRT_MID : CRT_HI;
           ctx.fillRect((x1 + x2) / 2 - 2, (y1 + y2) / 2 - 2, 4, 4);
         } else if (edge === 'wall') {
-          ctx.strokeStyle = '#e8ecf0';
+          ctx.strokeStyle = CRT_FG;
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
         }
@@ -1565,10 +1615,10 @@ function drawAutomap() {
       drawEdge('e', px + cell, py, px + cell, py + cell);
 
       if (maze.stairsUp.x === x && maze.stairsUp.y === y) {
-        ctx.fillStyle = '#58e858'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = CRT_HI; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
         ctx.fillText('U', px + cell / 2, py + cell / 2 + 3);
       } else if (maze.stairsDown.x === x && maze.stairsDown.y === y) {
-        ctx.fillStyle = '#f048e0'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = CRT_HI; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
         ctx.fillText('D', px + cell / 2, py + cell / 2 + 3);
       }
     }
@@ -1580,7 +1630,7 @@ function drawAutomap() {
   const cy = oy + (n - 1 - p.y) * cell + cell / 2;
   const ang = [ -Math.PI / 2, 0, Math.PI / 2, Math.PI ][p.dir];
   const r = Math.max(3, cell * 0.34);
-  ctx.fillStyle = '#42e8ff';
+  ctx.fillStyle = CRT_HI;
   ctx.beginPath();
   ctx.moveTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
   ctx.lineTo(cx + Math.cos(ang + 2.4) * r, cy + Math.sin(ang + 2.4) * r);
@@ -1598,7 +1648,7 @@ function drawPortrait(spriteKey) {
   const c = $('portrait');
   if (!c) return;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#000';
+  ctx.fillStyle = CRT_BG;
   ctx.fillRect(0, 0, c.width, c.height);
   if (spriteKey) drawSpriteTo(ctx, spriteKey, 12, 4, 72, 68);
 }
@@ -1782,13 +1832,13 @@ function titleScreen() {
     '</div>' +
     '<div id="title-sprite-stage"><canvas id="title-canvas" width="320" height="110"></canvas></div>' +
     '<div class="title-box">' +
-      '<div style="font-size:12px; color:#ccc; margin-bottom:10px">CHOOSE AN OPTION TO BEGIN YOUR EXPEDITION:</div>' +
+      '<div style="font-size:12px; color:var(--crt-fg); margin-bottom:10px">CHOOSE AN OPTION TO BEGIN YOUR EXPEDITION:</div>' +
       '<div class="title-btns">' +
         (hasSave ? '<button class="wiz-btn accent" data-action="continue">C)ONTINUE SAVED GAME</button>' : '') +
         '<button class="wiz-btn" data-action="classic">Q)UICK START (6-HERO PARTY)</button>' +
         '<button class="wiz-btn" data-action="start">S)TART EMPTY CASTLE</button>' +
       '</div>' +
-      '<div style="font-size:11px; color:#888; margin-top:10px">KEYBOARD DRIVEN &bull; A-W-D / ARROWS TO MOVE &bull; M)AP &bull; H)ELP</div>' +
+      '<div style="font-size:11px; color:var(--crt-mid); margin-top:10px">KEYBOARD DRIVEN &bull; A-W-D / ARROWS TO MOVE &bull; M)AP &bull; H)ELP</div>' +
     '</div>'
   );
   renderKeystrip([]);
@@ -1805,7 +1855,7 @@ function titleScreen() {
     const c = $('title-canvas');
     if (!c) return;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = CRT_BG; ctx.fillRect(0, 0, c.width, c.height);
     const trio = cycle[frame % cycle.length];
     drawSpriteTo(ctx, trio[0], 14, 16, 76, 76);
     drawSpriteTo(ctx, trio[1], 122, 16, 76, 76);
@@ -1854,13 +1904,13 @@ function renderCastle() {
   setTopBand('CASTLE', 'DAY ' + G.day + ' &nbsp;|&nbsp; PARTY GOLD: ' + partyGoldTotal() + ' GP' + (G.muted ? ' &nbsp;|&nbsp; MUTED' : ''));
 
   const deadNote = partyWiped()
-    ? '<div class="wiz-box" style="border-color:#ff5555; color:#ff5555; text-align:center">YOUR PARTY LIES FALLEN. VISIT THE TEMPLE OF CANT TO RESURRECT THEM.</div>'
+    ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); text-align:center">YOUR PARTY LIES FALLEN. VISIT THE TEMPLE OF CANT TO RESURRECT THEM.</div>'
     : '';
 
   setMenuHtml(
     deadNote +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>THE CASTLE</span><span style="color:#42e8ff; font-size:11px">ROSTER: ' + G.roster.length + ' HEROES</span></div>' +
+      '<div class="wiz-box-title"><span>THE CASTLE</span><span style="color:var(--crt-hi); font-size:11px">ROSTER: ' + G.roster.length + ' HEROES</span></div>' +
       '<div class="wiz-menu">' +
         '<button class="wiz-opt" data-action="g"><span><span class="key">G)</span>ILGAMESH\'S TAVERN</span><span class="dim">FORM PARTY, REORDER, DIVVY GOLD</span></button>' +
         '<button class="wiz-opt" data-action="a"><span><span class="key">A)</span>DVENTURER\'S INN</span><span class="dim">REST, RECOVER SPELLS, LEVEL UP</span></button>' +
@@ -1869,7 +1919,7 @@ function renderCastle() {
         '<button class="wiz-opt" data-action="e"><span><span class="key">E)</span>DGE OF TOWN</span><span class="dim">TRAINING GROUNDS, MAZE, UTILITIES</span></button>' +
       '</div>' +
     '</div>' +
-    '<div style="color:#888; font-size:11px; margin-top:6px; padding:0 4px">PRESS 1-6 TO INSPECT A PARTY MEMBER, OR H FOR HELP.</div>'
+    '<div style="color:var(--crt-mid); font-size:11px; margin-top:6px; padding:0 4px">PRESS 1-6 TO INSPECT A PARTY MEMBER, OR H FOR HELP.</div>'
   );
 
   renderRoster();
@@ -1907,7 +1957,7 @@ function renderEdgeOfTown() {
   const canMaze = aliveParty().length > 0;
   setMenuHtml(
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>EDGE OF TOWN</span><span style="color:#42e8ff; font-size:11px">PROVING GROUNDS</span></div>' +
+      '<div class="wiz-box-title"><span>EDGE OF TOWN</span><span style="color:var(--crt-hi); font-size:11px">PROVING GROUNDS</span></div>' +
       '<div class="wiz-menu">' +
         '<button class="wiz-opt" data-action="t"><span><span class="key">T)</span>RAINING GROUNDS</span><span class="dim">CREATE, INSPECT OR DELETE CHARACTERS</span></button>' +
         '<button class="wiz-opt" data-action="m"' + (canMaze ? '' : ' disabled') + '><span><span class="key">M)</span>AZE</span><span class="dim">' + (canMaze ? 'DESCEND INTO LEVEL 1 OF THE MAZE' : 'ADD LIVING HEROES AT TAVERN FIRST') + '</span></button>' +
@@ -1945,7 +1995,7 @@ function renderUtilities(notice) {
   showStage('menu');
   setTopBand('UTILITIES', 'SYSTEM OPTIONS');
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#58e858; color:#58e858">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi)">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
       '<div class="wiz-box-title"><span>UTILITIES</span></div>' +
       '<div class="wiz-menu">' +
@@ -1982,8 +2032,8 @@ function flashMenuNotice(text) {
     el = document.createElement('div');
     el.id = 'menu-flash';
     el.className = 'wiz-box';
-    el.style.borderColor = '#42e8ff';
-    el.style.color = '#42e8ff';
+    el.style.borderColor = 'var(--crt-hi)';
+    el.style.color = 'var(--crt-hi)';
     stage.prepend(el);
   }
   el.textContent = text;
@@ -1999,9 +2049,9 @@ function renderTavern(notice) {
 
   const inTavern = G.roster.filter(c => !G.party.includes(c.id));
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#42e8ff; color:#42e8ff">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi)">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>GILGAMESH\'S TAVERN</span><span style="color:#aaa; font-size:11px">AVAILABLE IN TAVERN: ' + inTavern.length + '</span></div>' +
+      '<div class="wiz-box-title"><span>GILGAMESH\'S TAVERN</span><span style="color:var(--crt-mid); font-size:11px">AVAILABLE IN TAVERN: ' + inTavern.length + '</span></div>' +
       '<div class="wiz-menu">' +
         '<button class="wiz-opt" data-action="a"' + (G.party.length >= 6 || !inTavern.length ? ' disabled' : '') + '><span><span class="key">A)</span>DD</span><span class="dim">ADD CHARACTER FROM TAVERN ROSTER TO PARTY</span></button>' +
         '<button class="wiz-opt" data-action="r"' + (!G.party.length ? ' disabled' : '') + '><span><span class="key">R)</span>EMOVE</span><span class="dim">REMOVE MEMBER FROM ACTIVE PARTY</span></button>' +
@@ -2011,7 +2061,7 @@ function renderTavern(notice) {
         '<button class="wiz-opt" data-action="l"><span><span class="key">L</span><span class="diamond">&diams;</span>EAVE</span><span class="dim">RETURN TO CASTLE</span></button>' +
       '</div>' +
     '</div>' +
-    '<div style="color:#888; font-size:11px; margin-top:4px; padding:0 4px">PRESS 1-6 TO INSPECT ANY PARTY MEMBER.</div>'
+    '<div style="color:var(--crt-mid); font-size:11px; margin-top:4px; padding:0 4px">PRESS 1-6 TO INSPECT ANY PARTY MEMBER.</div>'
   );
 
   renderRoster();
@@ -2117,7 +2167,7 @@ function renderReorder(doneFn, pickList) {
   setMenuHtml(
     '<div class="wiz-box">' +
       '<div class="wiz-box-title"><span>REORDER PARTY — SLOT ' + slotNum + ' (' + rowType + ')</span><span>ESC CANCEL</span></div>' +
-      '<div style="color:#42e8ff; font-size:12px; margin-bottom:6px">NEW ORDER: ' +
+      '<div style="color:var(--crt-hi); font-size:12px; margin-bottom:6px">NEW ORDER: ' +
         (chosen.length ? chosen.map((id, i) => (i + 1) + '.' + G.roster.find(x => x.id === id).name).join('  ') : '(SELECT SLOT 1 FIRST)') +
       '</div>' +
       '<div class="wiz-menu">' +
@@ -2145,7 +2195,7 @@ function renderTrainingGrounds(notice) {
   showStage('menu');
   setTopBand('TRAINING GROUNDS', 'ROSTER: ' + G.roster.length + ' CHARACTERS');
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#58e858; color:#58e858">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi)">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
       '<div class="wiz-box-title"><span>TRAINING GROUNDS</span></div>' +
       '<div class="wiz-menu">' +
@@ -2233,7 +2283,7 @@ function renderChargen() {
     setMenuHtml(
       '<div class="wiz-box" style="text-align:center; padding:20px">' +
         '<div style="margin-bottom:12px">ENTER A NAME FOR YOUR CHARACTER:</div>' +
-        '<div><span style="color:#42e8ff; margin-right:6px">&gt;</span><input id="cg-name" class="wiz-input" maxlength="14" value="' + escapeHtml(cg.name) + '" placeholder="NAME"><span style="color:#42e8ff; margin-left:6px">&larr;</span></div>' +
+        '<div><span style="color:var(--crt-hi); margin-right:6px">&gt;</span><input id="cg-name" class="wiz-input" maxlength="14" value="' + escapeHtml(cg.name) + '" placeholder="NAME"><span style="color:var(--crt-hi); margin-left:6px">&larr;</span></div>' +
         '<div style="margin-top:14px"><button class="wiz-btn" data-action="next">ENTER TO CONTINUE</button> <button class="wiz-btn" data-action="cancel">ESC CANCEL</button></div>' +
       '</div>'
     );
@@ -2332,23 +2382,23 @@ function renderChargen() {
             '<span class="dim">HD d' + cd.hd + '</span>' +
           '</button>'
         ).join('')
-      : '<div style="color:#ff5555; font-size:12px; padding:6px">ALLOCATE POINTS TO QUALIFY FOR A CLASS (E.G. STR 11, IQ 11, PIE 11, OR AGI 11)</div>';
+      : '<div style="color:var(--crt-hi); font-size:12px; padding:6px">ALLOCATE POINTS TO QUALIFY FOR A CLASS (E.G. STR 11, IQ 11, PIE 11, OR AGI 11)</div>';
 
     setMenuHtml(
       '<div class="wiz-cols">' +
         '<div class="wiz-col wiz-box">' +
-          '<div class="wiz-box-title"><span>ATTRIBUTES</span><span style="color:#ffcc44">BONUS ' + cg.bonus + '</span></div>' +
+          '<div class="wiz-box-title"><span>ATTRIBUTES</span><span style="color:var(--crt-hi)">BONUS ' + cg.bonus + '</span></div>' +
           statRows +
           '<div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap">' +
             '<button class="wiz-btn" data-action="reroll">R)EROLL BONUS</button>' +
           '</div>' +
         '</div>' +
         '<div class="wiz-col wiz-box">' +
-          '<div class="wiz-box-title"><span>AVAILABLE CLASSES</span><span style="color:#42e8ff; font-size:11px">' + (cg.bonus > 0 ? 'SPEND ALL BONUS FIRST' : 'PICK A CLASS') + '</span></div>' +
+          '<div class="wiz-box-title"><span>AVAILABLE CLASSES</span><span style="color:var(--crt-hi); font-size:11px">' + (cg.bonus > 0 ? 'SPEND ALL BONUS FIRST' : 'PICK A CLASS') + '</span></div>' +
           '<div class="wiz-menu">' + classList + '</div>' +
         '</div>' +
       '</div>' +
-      '<div style="color:#aaa; font-size:11px; text-align:center; margin-top:4px">&uarr;/&darr; MOVE POINTER &bull; &rarr;/+ ADD POINT &bull; &larr;/- REMOVE POINT &bull; SPEND ALL BONUS THEN PICK CLASS (1-' + Math.max(1, eligible.length) + ')</div>'
+      '<div style="color:var(--crt-mid); font-size:11px; text-align:center; margin-top:4px">&uarr;/&darr; MOVE POINTER &bull; &rarr;/+ ADD POINT &bull; &larr;/- REMOVE POINT &bull; SPEND ALL BONUS THEN PICK CLASS (1-' + Math.max(1, eligible.length) + ')</div>'
     );
 
     renderKeystrip([
@@ -2440,7 +2490,7 @@ function renderCharInspect(charId, returnFn, notice) {
         '</button>'
       );
     } else {
-      invSlots.push('<div style="color:#444; padding:2px 4px; font-size:12px">' + (i + 1) + ') ---</div>');
+      invSlots.push('<div style="color:var(--crt-dim); padding:2px 4px; font-size:12px">' + (i + 1) + ') ---</div>');
     }
   }
 
@@ -2449,9 +2499,9 @@ function renderCharInspect(charId, returnFn, notice) {
   const known = spellsKnownFor(c).map(s => s.id + '(' + s.lvl + ')').join(', ') || 'NONE';
 
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#42e8ff; color:#42e8ff; padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>' + escapeHtml(c.name) + ' &nbsp; L ' + c.level + ' ' + classCode(c) + ' ' + c.race + '</span><span style="color:#58e858">STATUS: ' + c.status + '</span></div>' +
+      '<div class="wiz-box-title"><span>' + escapeHtml(c.name) + ' &nbsp; L ' + c.level + ' ' + classCode(c) + ' ' + c.race + '</span><span style="color:var(--crt-hi)">STATUS: ' + c.status + '</span></div>' +
       '<div class="wiz-cols">' +
         '<div class="wiz-col" style="font-size:12px; line-height:1.6">' +
           '<div>STRENGTH <b>' + c.stats.str + '</b> &nbsp;&nbsp; VITALITY <b>' + c.stats.vit + '</b></div>' +
@@ -2464,9 +2514,9 @@ function renderCharInspect(charId, returnFn, notice) {
           '<div class="spell-summary">MAGE ' + mageStr + ' &nbsp; PRST ' + prstStr + '</div>' +
         '</div>' +
       '</div>' +
-      '<div style="font-size:11px; color:#aaa; margin-top:4px; border-top:1px solid #333; padding-top:4px">SPELLS: ' + escapeHtml(known) + '</div>' +
-      '<div style="margin-top:6px; border-top:1px solid #555; padding-top:4px">' +
-        '<div style="font-size:11px; color:#ffcc44; margin-bottom:2px">INVENTORY (CLICK OR PRESS 1-8 TO EQUIP/UNEQUIP, * = EQUIPPED):</div>' +
+      '<div style="font-size:11px; color:var(--crt-mid); margin-top:4px; border-top:1px solid var(--crt-dim); padding-top:4px">SPELLS: ' + escapeHtml(known) + '</div>' +
+      '<div style="margin-top:6px; border-top:1px solid var(--crt-dim); padding-top:4px">' +
+        '<div style="font-size:11px; color:var(--crt-hi); margin-bottom:2px">INVENTORY (CLICK OR PRESS 1-8 TO EQUIP/UNEQUIP, * = EQUIPPED):</div>' +
         '<div class="inv-grid">' + invSlots.join('') + '</div>' +
       '</div>' +
       '<div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap">' +
@@ -2568,9 +2618,9 @@ function renderBoltacs(notice) {
 
   setTopBand('CASTLE', 'BOLTAC\'S TRADING POST');
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#42e8ff; color:#42e8ff; padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>WELCOME, ' + escapeHtml(c.name) + ' (' + classCode(c) + ').</span><span style="color:#ffcc44">YOU HAVE ' + c.gold + ' GP.</span></div>' +
+      '<div class="wiz-box-title"><span>WELCOME, ' + escapeHtml(c.name) + ' (' + classCode(c) + ').</span><span style="color:var(--crt-hi)">YOU HAVE ' + c.gold + ' GP.</span></div>' +
       '<div class="wiz-menu">' +
         '<button class="wiz-opt" data-action="b"><span><span class="key">B)</span>UY</span><span class="dim">BROWSE WEAPONS, ARMOR, SHIELDS &amp; POTIONS</span></button>' +
         '<button class="wiz-opt" data-action="s"><span><span class="key">S)</span>ELL</span><span class="dim">SELL ITEMS FROM ' + escapeHtml(c.name) + '\'S PACK (' + c.inv.length + '/8)</span></button>' +
@@ -2632,15 +2682,15 @@ function renderBoltacsBuy(notice) {
   }).join('');
 
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#58e858; color:#58e858; padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>BOLTAC\'S — BUY (' + escapeHtml(c.name) + ', PACK ' + c.inv.length + '/8)</span><span style="color:#ffcc44">' + c.gold + ' GP LEFT</span></div>' +
+      '<div class="wiz-box-title"><span>BOLTAC\'S — BUY (' + escapeHtml(c.name) + ', PACK ' + c.inv.length + '/8)</span><span style="color:var(--crt-hi)">' + c.gold + ' GP LEFT</span></div>' +
       '<div class="wiz-menu">' + rows + '</div>' +
-      '<div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; border-top:1px solid #444; padding-top:6px">' +
+      '<div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; border-top:1px solid var(--crt-dim); padding-top:6px">' +
         '<button class="wiz-btn" data-action="prev"' + (G.shop.page <= 0 ? ' disabled' : '') + '>B)ACKWARD</button>' +
         '<button class="wiz-btn" data-action="next"' + (G.shop.page >= maxPage ? ' disabled' : '') + '>F)ORWARD</button>' +
         '<button class="wiz-btn" data-action="l">L&diams;EAVE</button>' +
-        '<span style="color:#888; font-size:11px; margin-left:auto; align-self:center">PAGE ' + (G.shop.page + 1) + '/' + (maxPage + 1) + '</span>' +
+        '<span style="color:var(--crt-mid); font-size:11px; margin-left:auto; align-self:center">PAGE ' + (G.shop.page + 1) + '/' + (maxPage + 1) + '</span>' +
       '</div>' +
     '</div>'
   );
@@ -2685,12 +2735,12 @@ function renderBoltacsSell(notice) {
         const val = d ? Math.max(1, Math.floor(d.price / 2)) : 1;
         return '<button class="wiz-opt" data-action="sell:' + i + '"><span><span class="key">' + (i + 1) + ')</span> ' + escapeHtml(itemDisplayName(e)) + '</span><span class="price">+' + val + ' GP</span></button>';
       }).join('')
-    : '<div style="color:#888; padding:6px">NO ITEMS TO SELL.</div>';
+    : '<div style="color:var(--crt-mid); padding:6px">NO ITEMS TO SELL.</div>';
 
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#58e858; color:#58e858; padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>SELL FROM ' + escapeHtml(c.name) + '</span><span style="color:#ffcc44">' + c.gold + ' GP</span></div>' +
+      '<div class="wiz-box-title"><span>SELL FROM ' + escapeHtml(c.name) + '</span><span style="color:var(--crt-hi)">' + c.gold + ' GP</span></div>' +
       '<div class="wiz-menu">' + rows + '<button class="wiz-opt" data-action="l"><span><span class="key">L</span><span class="diamond">&diams;</span>EAVE</span></button></div>' +
     '</div>'
   );
@@ -2719,7 +2769,7 @@ function renderBoltacsIdentify() {
   if (!unids.length) { renderBoltacs(c.name + ' HAS NO UNIDENTIFIED ITEMS.'); return; }
   setMenuHtml(
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>IDENTIFY (100 GP EACH)</span><span style="color:#ffcc44">' + c.gold + ' GP</span></div>' +
+      '<div class="wiz-box-title"><span>IDENTIFY (100 GP EACH)</span><span style="color:var(--crt-hi)">' + c.gold + ' GP</span></div>' +
       '<div class="wiz-menu">' +
         unids.map((x, n) => '<button class="wiz-opt" data-action="id:' + x.i + '"><span>' + (n + 1) + ') ' + escapeHtml(itemDisplayName(x.e)) + '</span><span class="price">100 GP</span></button>').join('') +
         '<button class="wiz-opt" data-action="l"><span><span class="key">L</span><span class="diamond">&diams;</span>EAVE</span></button>' +
@@ -2747,7 +2797,7 @@ function renderBoltacsUncurse() {
   if (!cursed.length) { renderBoltacs(c.name + ' HAS NO CURSED ITEMS.'); return; }
   setMenuHtml(
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>UNCURSE (250 GP EACH)</span><span style="color:#ffcc44">' + c.gold + ' GP</span></div>' +
+      '<div class="wiz-box-title"><span>UNCURSE (250 GP EACH)</span><span style="color:var(--crt-hi)">' + c.gold + ' GP</span></div>' +
       '<div class="wiz-menu">' +
         cursed.map((x, n) => '<button class="wiz-opt" data-action="uc:' + x.i + '"><span>' + (n + 1) + ') ' + escapeHtml(itemDisplayName(x.e)) + '</span><span class="price">250 GP</span></button>').join('') +
         '<button class="wiz-opt" data-action="l"><span><span class="key">L</span><span class="diamond">&diams;</span>EAVE</span></button>' +
@@ -2787,10 +2837,10 @@ function renderInn(notice) {
 
   setTopBand('CASTLE', 'THE ADVENTURER\'S INN &nbsp;|&nbsp; DAY ' + G.day);
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#58e858; color:#58e858; padding:6px 10px">' + notice + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); padding:6px 10px">' + notice + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>THE ADVENTURER\'S INN</span><span style="color:#ffcc44">PARTY GOLD: ' + partyGoldTotal() + ' GP</span></div>' +
-      '<div style="font-size:12px; color:#ccc; margin-bottom:6px">CHOOSE ACCOMMODATIONS FOR THE WHOLE LIVING PARTY:</div>' +
+      '<div class="wiz-box-title"><span>THE ADVENTURER\'S INN</span><span style="color:var(--crt-hi)">PARTY GOLD: ' + partyGoldTotal() + ' GP</span></div>' +
+      '<div style="font-size:12px; color:var(--crt-fg); margin-bottom:6px">CHOOSE ACCOMMODATIONS FOR THE WHOLE LIVING PARTY:</div>' +
       '<div class="wiz-menu">' +
         INN_ROOMS.map((r, i) =>
           '<button class="wiz-opt" data-action="room:' + r.id + '"><span><span class="key">' + (i + 1) + ')</span> ' + r.name + '</span><span class="dim">' + r.desc + '</span></button>'
@@ -2883,11 +2933,11 @@ function renderTemple(notice) {
   }).join('');
 
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#42e8ff; color:#42e8ff; padding:6px 10px">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); padding:6px 10px">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>TEMPLE OF CANT — WHO NEEDS AID?</span><span style="color:#ffcc44">' + partyGoldTotal() + ' GP</span></div>' +
+      '<div class="wiz-box-title"><span>TEMPLE OF CANT — WHO NEEDS AID?</span><span style="color:var(--crt-hi)">' + partyGoldTotal() + ' GP</span></div>' +
       '<div class="wiz-menu">' +
-        (rows || '<div style="color:#888">NO PARTY.</div>') +
+        (rows || '<div style="color:var(--crt-mid)">NO PARTY.</div>') +
         '<button class="wiz-opt" data-action="l"><span><span class="key">L</span><span class="diamond">&diams;</span>EAVE</span><span class="dim">RETURN TO CASTLE</span></button>' +
       '</div>' +
     '</div>'
@@ -3055,12 +3105,12 @@ function mazeMoveForward() {
   const edge = cellEdge(m, p.x, p.y, d.side, G.lightSteps > 0);
   if (edge === 'wall') {
     sfxBump();
-    showMazeModal('OUCH!<br><span style="font-size:11px; color:#aaa">A SOLID WALL BLOCKS YOUR PATH.</span>', 900);
+    showMazeModal('OUCH!<br><span style="font-size:11px; color:var(--crt-mid)">A SOLID WALL BLOCKS YOUR PATH.</span>', 900);
     return;
   }
   if (edge === 'door' || edge === 'secret') {
     sfxBump();
-    showMazeModal('A CLOSED DOOR BLOCKS THE WAY.<br><span style="font-size:11px; color:#42e8ff">PRESS (K) TO KICK IT OPEN.</span>', 1200);
+    showMazeModal('A CLOSED DOOR BLOCKS THE WAY.<br><span style="font-size:11px; color:var(--crt-hi)">PRESS (K) TO KICK IT OPEN.</span>', 1200);
     return;
   }
   const nx = p.x + d.dx, ny = p.y + d.dy;
@@ -3111,7 +3161,7 @@ function mazeKickDoor() {
   if (!dr.open) {
     if (dr.locked && Math.random() < 0.35) {
       sfxBump();
-      showMazeModal('THE DOOR IS STUCK!<br><span style="font-size:11px; color:#ffcc44">TRY KICKING IT AGAIN.</span>', 900);
+      showMazeModal('THE DOOR IS STUCK!<br><span style="font-size:11px; color:var(--crt-hi)">TRY KICKING IT AGAIN.</span>', 900);
       return;
     }
     dr.open = true;
@@ -3157,7 +3207,7 @@ function mazeSearch() {
     }
     if (foundAny) {
       sfxHeal();
-      showMazeModal('<span style="color:#42e8ff">SECRET DOOR DISCOVERED!</span>', 1600);
+      showMazeModal('<span style="color:var(--crt-hi)">SECRET DOOR DISCOVERED!</span>', 1600);
       renderMaze();
     } else {
       showMazeModal('YOU FIND NOTHING.', 1100);
@@ -3200,9 +3250,9 @@ function renderCamp(notice) {
   setTopBand('CAMP', 'LEVEL ' + G.floor + ' &nbsp;|&nbsp; ' + m.player.x + 'E, ' + m.player.y + 'N');
 
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#42e8ff; color:#42e8ff; padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>CAMP</span><span style="color:#aaa; font-size:11px">IN THE MAZE</span></div>' +
+      '<div class="wiz-box-title"><span>CAMP</span><span style="color:var(--crt-mid); font-size:11px">IN THE MAZE</span></div>' +
       '<div class="wiz-menu">' +
         '<button class="wiz-opt" data-action="inspect"><span><span class="key">#)</span>INSPECT</span><span class="dim">PRESS 1-6 TO INSPECT / EQUIP CHARACTER</span></button>' +
         '<button class="wiz-opt" data-action="r"><span><span class="key">R)</span>EORDER</span><span class="dim">CHANGE FRONT (1-3) &amp; BACK (4-6) ORDER</span></button>' +
@@ -3533,7 +3583,7 @@ function renderCombat() {
       const recent = cb.lines.slice(-3).map(l => '<div class="c-line ' + (l.cls || 'c-dim') + '">' + escapeHtml(l.t) + '</div>').join('');
       mid.innerHTML =
         recent +
-        '<div class="c-line" style="margin-top:4px; color:#fff"><b>' + escapeHtml(c.name) + '</b> (' + (isFront ? 'FRONT ROW' : 'BACK ROW — NO MELEE') + ') OPTIONS:</div>' +
+        '<div class="c-line" style="margin-top:4px; color:var(--crt-hi)"><b>' + escapeHtml(c.name) + '</b> (' + (isFront ? 'FRONT ROW' : 'BACK ROW — NO MELEE') + ') OPTIONS:</div>' +
         '<div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px">' +
           (isFront ? '<button class="wiz-btn" data-action="f">F)IGHT</button>' : '') +
           '<button class="wiz-btn" data-action="p">P)ARRY</button>' +

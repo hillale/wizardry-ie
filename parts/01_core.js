@@ -855,7 +855,13 @@ const SPRITES = {
   ],
 };
 
-const HGR_PAL = { W: '#f4f4f4', C: '#42e8ff', M: '#f048e0', O: '#ff9933' };
+/* Single-color Apple IIe P31 Green-Phosphor CRT luminance shades */
+const CRT_BG = '#020a04';
+const CRT_FG = '#39ff6a';
+const CRT_HI = '#b4ffc6';
+const CRT_MID = '#28b84c';
+const CRT_DIM = '#17732e';
+const HGR_PAL = { W: '#b4ffc6', C: '#39ff6a', M: '#1fa340', O: '#74ff98' };
 
 function drawSpriteTo(ctx, key, x, y, w, h) {
   const rows = SPRITES[key] || SPRITES.SKELETON;
@@ -908,22 +914,21 @@ function drawWireQuad(ctx, pts, fillBlack, strokeCol, lw) {
   ctx.moveTo(pts[0][0], pts[0][1]);
   for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
   ctx.closePath();
-  if (fillBlack) { ctx.fillStyle = '#000'; ctx.fill(); }
-  ctx.strokeStyle = strokeCol || '#fff';
+  if (fillBlack) { ctx.fillStyle = CRT_BG; ctx.fill(); }
+  ctx.strokeStyle = strokeCol || CRT_FG;
   ctx.lineWidth = lw || 1.6;
   ctx.stroke();
 }
 
 function drawDoorRect(ctx, z, lw, isSecret) {
-  // Classic Wizardry nested white rectangle doorway
+  // Classic Wizardry nested phosphor rectangle doorway
   const dw = 0.52, dh = (WALL_FLOOR - WALL_CEIL) * 0.78;
   const yTop = WALL_FLOOR - dh;
-  const col = isSecret ? '#42e8ff' : '#ffffff';
+  const col = isSecret ? CRT_HI : CRT_FG;
   drawWireQuad(ctx, [
     vproj(-dw / 2, yTop, z), vproj(dw / 2, yTop, z),
     vproj(dw / 2, WALL_FLOOR, z), vproj(-dw / 2, WALL_FLOOR, z),
   ], true, col, lw);
-  // Inner panel rectangle (matches 52:16 video screenshot!)
   const iw = dw * 0.72, iyTop = yTop + dh * 0.12, iyBot = WALL_FLOOR - dh * 0.08;
   drawWireQuad(ctx, [
     vproj(-iw / 2, iyTop, z), vproj(iw / 2, iyTop, z),
@@ -938,28 +943,34 @@ function drawSideDoor(ctx, xSide, zNear, zFar, lw, isSecret) {
   drawWireQuad(ctx, [
     vproj(xSide, yTop, z1), vproj(xSide, yTop, z2),
     vproj(xSide, WALL_FLOOR, z2), vproj(xSide, WALL_FLOOR, z1),
-  ], false, isSecret ? '#42e8ff' : '#ffffff', Math.max(1, lw * 0.85));
+  ], false, isSecret ? CRT_HI : CRT_FG, Math.max(1, lw * 0.85));
 }
 
 function drawWireframe(maze) {
   const ctx = VIEW.ctx;
   if (!ctx) return;
   const w = VIEW.w, h = VIEW.h;
-  ctx.fillStyle = '#000';
+  ctx.save();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = CRT_BG;
   ctx.fillRect(0, 0, w, h);
-  if (!maze) return;
+  if (!maze) { ctx.restore(); return; }
 
   const p = maze.player;
   const curKey = p.x + ',' + p.y;
   if (maze.dark && maze.dark[curKey] && G.lightSteps <= 0) {
-    ctx.fillStyle = '#888';
+    ctx.fillStyle = CRT_MID;
     ctx.font = 'bold 14px ui-monospace, Menlo, monospace';
     ctx.textAlign = 'center';
     ctx.fillText('IT IS PITCH DARK!', w / 2, h / 2 - 4);
     ctx.font = '11px ui-monospace, Menlo, monospace';
     ctx.fillText('(CAST MILWA FOR LIGHT)', w / 2, h / 2 + 16);
+    ctx.restore();
     return;
   }
+
+  ctx.shadowColor = 'rgba(57, 255, 106, 0.45)';
+  ctx.shadowBlur = 4;
 
   const dir = p.dir;
   const dF = DIRS[dir];
@@ -1001,7 +1012,7 @@ function drawWireframe(maze) {
     const zNear = i === 0 ? 0.30 : i;
     const zFar = i + 1;
     const lw = i === 0 ? 2.0 : i === 1 ? 1.6 : 1.25;
-    const stroke = '#ffffff';
+    const stroke = i === 0 ? CRT_HI : i === 1 ? CRT_FG : CRT_MID;
 
     // Blocking wall or door at the far end of this slice
     if (s.wA) {
@@ -1067,7 +1078,7 @@ function drawWireframe(maze) {
     const isUp = maze.stairsUp && s.cx === maze.stairsUp.x && s.cy === maze.stairsUp.y;
     const isDown = maze.stairsDown && s.cx === maze.stairsDown.x && s.cy === maze.stairsDown.y;
     if (isUp || isDown) {
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = CRT_FG;
       ctx.lineWidth = Math.max(1.1, lw * 0.85);
       const yBase = isUp ? WALL_CEIL + 0.04 : WALL_FLOOR - 0.04;
       for (let st = 0; st < 4; st++) {
@@ -1077,16 +1088,17 @@ function drawWireframe(maze) {
       }
       if (i <= 2) {
         const lbl = vproj(0, isUp ? WALL_CEIL + 0.30 : WALL_FLOOR - 0.24, zNear + (zFar - zNear) * 0.5);
-        ctx.fillStyle = '#42e8ff';
+        ctx.fillStyle = CRT_HI;
         ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
         ctx.textAlign = 'center';
         ctx.fillText(isUp ? 'STAIRS UP' : 'STAIRS DOWN', lbl[0], lbl[1]);
       }
     }
   }
+  ctx.restore();
 }
 
-/* ---------------- GRID CARTOGRAPHER-STYLE 2D AUTOMAP ---------------- */
+/* ---------------- GRID CARTOGRAPHER-STYLE 2D AUTOMAP (GREEN CRT) ---------------- */
 function drawAutomap() {
   const c = $('automap-canvas');
   if (!c) return;
@@ -1100,7 +1112,7 @@ function drawAutomap() {
   const ctx = c.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  ctx.fillStyle = '#06080a';
+  ctx.fillStyle = CRT_BG;
   ctx.fillRect(0, 0, cssW, cssH);
 
   const n = maze.size;
@@ -1109,8 +1121,8 @@ function drawAutomap() {
   const ox = Math.floor((cssW - cell * n) / 2);
   const oy = Math.floor((cssH - cell * n) / 2);
 
-  // Subtle Grid Cartographer grid lines
-  ctx.strokeStyle = '#181e24';
+  // Subtle green CRT grid lines
+  ctx.strokeStyle = '#092410';
   ctx.lineWidth = 1;
   for (let i = 0; i <= n; i++) {
     ctx.beginPath(); ctx.moveTo(ox + i * cell, oy); ctx.lineTo(ox + i * cell, oy + n * cell); ctx.stroke();
@@ -1124,7 +1136,7 @@ function drawAutomap() {
       const px = ox + x * cell;
       const py = oy + (n - 1 - y) * cell;
       const isDark = maze.dark && maze.dark[x + ',' + y];
-      ctx.fillStyle = isDark ? '#1a1525' : '#262b33';
+      ctx.fillStyle = isDark ? '#061a0b' : '#0d3618';
       ctx.fillRect(px + 1, py + 1, cell - 2, cell - 2);
 
       // Walls & Doors
@@ -1132,14 +1144,13 @@ function drawAutomap() {
         const edge = cellEdge(maze, x, y, side, false);
         const dr = doorAt(maze, x, y, side);
         if (dr && (dr.found || dr.open)) {
-          ctx.strokeStyle = dr.type === 'secret' ? '#42e8ff' : '#ffffff';
+          ctx.strokeStyle = dr.type === 'secret' ? CRT_HI : CRT_FG;
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-          // Door notch
-          ctx.fillStyle = dr.open ? '#58e858' : '#ffcc44';
+          ctx.fillStyle = dr.open ? CRT_MID : CRT_HI;
           ctx.fillRect((x1 + x2) / 2 - 2, (y1 + y2) / 2 - 2, 4, 4);
         } else if (edge === 'wall') {
-          ctx.strokeStyle = '#e8ecf0';
+          ctx.strokeStyle = CRT_FG;
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
         }
@@ -1150,10 +1161,10 @@ function drawAutomap() {
       drawEdge('e', px + cell, py, px + cell, py + cell);
 
       if (maze.stairsUp.x === x && maze.stairsUp.y === y) {
-        ctx.fillStyle = '#58e858'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = CRT_HI; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
         ctx.fillText('U', px + cell / 2, py + cell / 2 + 3);
       } else if (maze.stairsDown.x === x && maze.stairsDown.y === y) {
-        ctx.fillStyle = '#f048e0'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = CRT_HI; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
         ctx.fillText('D', px + cell / 2, py + cell / 2 + 3);
       }
     }
@@ -1165,7 +1176,7 @@ function drawAutomap() {
   const cy = oy + (n - 1 - p.y) * cell + cell / 2;
   const ang = [ -Math.PI / 2, 0, Math.PI / 2, Math.PI ][p.dir];
   const r = Math.max(3, cell * 0.34);
-  ctx.fillStyle = '#42e8ff';
+  ctx.fillStyle = CRT_HI;
   ctx.beginPath();
   ctx.moveTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
   ctx.lineTo(cx + Math.cos(ang + 2.4) * r, cy + Math.sin(ang + 2.4) * r);
@@ -1183,7 +1194,7 @@ function drawPortrait(spriteKey) {
   const c = $('portrait');
   if (!c) return;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#000';
+  ctx.fillStyle = CRT_BG;
   ctx.fillRect(0, 0, c.width, c.height);
   if (spriteKey) drawSpriteTo(ctx, spriteKey, 12, 4, 72, 68);
 }

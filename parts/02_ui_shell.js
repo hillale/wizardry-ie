@@ -162,13 +162,13 @@ function titleScreen() {
     '</div>' +
     '<div id="title-sprite-stage"><canvas id="title-canvas" width="320" height="110"></canvas></div>' +
     '<div class="title-box">' +
-      '<div style="font-size:12px; color:#ccc; margin-bottom:10px">CHOOSE AN OPTION TO BEGIN YOUR EXPEDITION:</div>' +
+      '<div style="font-size:12px; color:var(--crt-fg); margin-bottom:10px">CHOOSE AN OPTION TO BEGIN YOUR EXPEDITION:</div>' +
       '<div class="title-btns">' +
         (hasSave ? '<button class="wiz-btn accent" data-action="continue">C)ONTINUE SAVED GAME</button>' : '') +
         '<button class="wiz-btn" data-action="classic">Q)UICK START (6-HERO PARTY)</button>' +
         '<button class="wiz-btn" data-action="start">S)TART EMPTY CASTLE</button>' +
       '</div>' +
-      '<div style="font-size:11px; color:#888; margin-top:10px">KEYBOARD DRIVEN &bull; A-W-D / ARROWS TO MOVE &bull; M)AP &bull; H)ELP</div>' +
+      '<div style="font-size:11px; color:var(--crt-mid); margin-top:10px">KEYBOARD DRIVEN &bull; A-W-D / ARROWS TO MOVE &bull; M)AP &bull; H)ELP</div>' +
     '</div>'
   );
   renderKeystrip([]);
@@ -185,7 +185,7 @@ function titleScreen() {
     const c = $('title-canvas');
     if (!c) return;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = CRT_BG; ctx.fillRect(0, 0, c.width, c.height);
     const trio = cycle[frame % cycle.length];
     drawSpriteTo(ctx, trio[0], 14, 16, 76, 76);
     drawSpriteTo(ctx, trio[1], 122, 16, 76, 76);

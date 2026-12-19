@@ -6,13 +6,13 @@ function renderCastle() {
   setTopBand('CASTLE', 'DAY ' + G.day + ' &nbsp;|&nbsp; PARTY GOLD: ' + partyGoldTotal() + ' GP' + (G.muted ? ' &nbsp;|&nbsp; MUTED' : ''));
 
   const deadNote = partyWiped()
-    ? '<div class="wiz-box" style="border-color:#ff5555; color:#ff5555; text-align:center">YOUR PARTY LIES FALLEN. VISIT THE TEMPLE OF CANT TO RESURRECT THEM.</div>'
+    ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); text-align:center">YOUR PARTY LIES FALLEN. VISIT THE TEMPLE OF CANT TO RESURRECT THEM.</div>'
     : '';
 
   setMenuHtml(
     deadNote +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>THE CASTLE</span><span style="color:#42e8ff; font-size:11px">ROSTER: ' + G.roster.length + ' HEROES</span></div>' +
+      '<div class="wiz-box-title"><span>THE CASTLE</span><span style="color:var(--crt-hi); font-size:11px">ROSTER: ' + G.roster.length + ' HEROES</span></div>' +
       '<div class="wiz-menu">' +
         '<button class="wiz-opt" data-action="g"><span><span class="key">G)</span>ILGAMESH\'S TAVERN</span><span class="dim">FORM PARTY, REORDER, DIVVY GOLD</span></button>' +
         '<button class="wiz-opt" data-action="a"><span><span class="key">A)</span>DVENTURER\'S INN</span><span class="dim">REST, RECOVER SPELLS, LEVEL UP</span></button>' +
@@ -21,7 +21,7 @@ function renderCastle() {
         '<button class="wiz-opt" data-action="e"><span><span class="key">E)</span>DGE OF TOWN</span><span class="dim">TRAINING GROUNDS, MAZE, UTILITIES</span></button>' +
       '</div>' +
     '</div>' +
-    '<div style="color:#888; font-size:11px; margin-top:6px; padding:0 4px">PRESS 1-6 TO INSPECT A PARTY MEMBER, OR H FOR HELP.</div>'
+    '<div style="color:var(--crt-mid); font-size:11px; margin-top:6px; padding:0 4px">PRESS 1-6 TO INSPECT A PARTY MEMBER, OR H FOR HELP.</div>'
   );
 
   renderRoster();
@@ -59,7 +59,7 @@ function renderEdgeOfTown() {
   const canMaze = aliveParty().length > 0;
   setMenuHtml(
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>EDGE OF TOWN</span><span style="color:#42e8ff; font-size:11px">PROVING GROUNDS</span></div>' +
+      '<div class="wiz-box-title"><span>EDGE OF TOWN</span><span style="color:var(--crt-hi); font-size:11px">PROVING GROUNDS</span></div>' +
       '<div class="wiz-menu">' +
         '<button class="wiz-opt" data-action="t"><span><span class="key">T)</span>RAINING GROUNDS</span><span class="dim">CREATE, INSPECT OR DELETE CHARACTERS</span></button>' +
         '<button class="wiz-opt" data-action="m"' + (canMaze ? '' : ' disabled') + '><span><span class="key">M)</span>AZE</span><span class="dim">' + (canMaze ? 'DESCEND INTO LEVEL 1 OF THE MAZE' : 'ADD LIVING HEROES AT TAVERN FIRST') + '</span></button>' +
@@ -97,7 +97,7 @@ function renderUtilities(notice) {
   showStage('menu');
   setTopBand('UTILITIES', 'SYSTEM OPTIONS');
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#58e858; color:#58e858">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi)">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
       '<div class="wiz-box-title"><span>UTILITIES</span></div>' +
       '<div class="wiz-menu">' +
@@ -134,8 +134,8 @@ function flashMenuNotice(text) {
     el = document.createElement('div');
     el.id = 'menu-flash';
     el.className = 'wiz-box';
-    el.style.borderColor = '#42e8ff';
-    el.style.color = '#42e8ff';
+    el.style.borderColor = 'var(--crt-hi)';
+    el.style.color = 'var(--crt-hi)';
     stage.prepend(el);
   }
   el.textContent = text;

@@ -203,7 +203,7 @@ function renderCombat() {
       const recent = cb.lines.slice(-3).map(l => '<div class="c-line ' + (l.cls || 'c-dim') + '">' + escapeHtml(l.t) + '</div>').join('');
       mid.innerHTML =
         recent +
-        '<div class="c-line" style="margin-top:4px; color:#fff"><b>' + escapeHtml(c.name) + '</b> (' + (isFront ? 'FRONT ROW' : 'BACK ROW — NO MELEE') + ') OPTIONS:</div>' +
+        '<div class="c-line" style="margin-top:4px; color:var(--crt-hi)"><b>' + escapeHtml(c.name) + '</b> (' + (isFront ? 'FRONT ROW' : 'BACK ROW — NO MELEE') + ') OPTIONS:</div>' +
         '<div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px">' +
           (isFront ? '<button class="wiz-btn" data-action="f">F)IGHT</button>' : '') +
           '<button class="wiz-btn" data-action="p">P)ARRY</button>' +

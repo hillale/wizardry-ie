@@ -12,9 +12,9 @@ function renderBoltacs(notice) {
 
   setTopBand('CASTLE', 'BOLTAC\'S TRADING POST');
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#42e8ff; color:#42e8ff; padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>WELCOME, ' + escapeHtml(c.name) + ' (' + classCode(c) + ').</span><span style="color:#ffcc44">YOU HAVE ' + c.gold + ' GP.</span></div>' +
+      '<div class="wiz-box-title"><span>WELCOME, ' + escapeHtml(c.name) + ' (' + classCode(c) + ').</span><span style="color:var(--crt-hi)">YOU HAVE ' + c.gold + ' GP.</span></div>' +
       '<div class="wiz-menu">' +
         '<button class="wiz-opt" data-action="b"><span><span class="key">B)</span>UY</span><span class="dim">BROWSE WEAPONS, ARMOR, SHIELDS &amp; POTIONS</span></button>' +
         '<button class="wiz-opt" data-action="s"><span><span class="key">S)</span>ELL</span><span class="dim">SELL ITEMS FROM ' + escapeHtml(c.name) + '\'S PACK (' + c.inv.length + '/8)</span></button>' +
@@ -76,15 +76,15 @@ function renderBoltacsBuy(notice) {
   }).join('');
 
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#58e858; color:#58e858; padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>BOLTAC\'S — BUY (' + escapeHtml(c.name) + ', PACK ' + c.inv.length + '/8)</span><span style="color:#ffcc44">' + c.gold + ' GP LEFT</span></div>' +
+      '<div class="wiz-box-title"><span>BOLTAC\'S — BUY (' + escapeHtml(c.name) + ', PACK ' + c.inv.length + '/8)</span><span style="color:var(--crt-hi)">' + c.gold + ' GP LEFT</span></div>' +
       '<div class="wiz-menu">' + rows + '</div>' +
-      '<div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; border-top:1px solid #444; padding-top:6px">' +
+      '<div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; border-top:1px solid var(--crt-dim); padding-top:6px">' +
         '<button class="wiz-btn" data-action="prev"' + (G.shop.page <= 0 ? ' disabled' : '') + '>B)ACKWARD</button>' +
         '<button class="wiz-btn" data-action="next"' + (G.shop.page >= maxPage ? ' disabled' : '') + '>F)ORWARD</button>' +
         '<button class="wiz-btn" data-action="l">L&diams;EAVE</button>' +
-        '<span style="color:#888; font-size:11px; margin-left:auto; align-self:center">PAGE ' + (G.shop.page + 1) + '/' + (maxPage + 1) + '</span>' +
+        '<span style="color:var(--crt-mid); font-size:11px; margin-left:auto; align-self:center">PAGE ' + (G.shop.page + 1) + '/' + (maxPage + 1) + '</span>' +
       '</div>' +
     '</div>'
   );
@@ -129,12 +129,12 @@ function renderBoltacsSell(notice) {
         const val = d ? Math.max(1, Math.floor(d.price / 2)) : 1;
         return '<button class="wiz-opt" data-action="sell:' + i + '"><span><span class="key">' + (i + 1) + ')</span> ' + escapeHtml(itemDisplayName(e)) + '</span><span class="price">+' + val + ' GP</span></button>';
       }).join('')
-    : '<div style="color:#888; padding:6px">NO ITEMS TO SELL.</div>';
+    : '<div style="color:var(--crt-mid); padding:6px">NO ITEMS TO SELL.</div>';
 
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#58e858; color:#58e858; padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); padding:5px 10px">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>SELL FROM ' + escapeHtml(c.name) + '</span><span style="color:#ffcc44">' + c.gold + ' GP</span></div>' +
+      '<div class="wiz-box-title"><span>SELL FROM ' + escapeHtml(c.name) + '</span><span style="color:var(--crt-hi)">' + c.gold + ' GP</span></div>' +
       '<div class="wiz-menu">' + rows + '<button class="wiz-opt" data-action="l"><span><span class="key">L</span><span class="diamond">&diams;</span>EAVE</span></button></div>' +
     '</div>'
   );
@@ -163,7 +163,7 @@ function renderBoltacsIdentify() {
   if (!unids.length) { renderBoltacs(c.name + ' HAS NO UNIDENTIFIED ITEMS.'); return; }
   setMenuHtml(
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>IDENTIFY (100 GP EACH)</span><span style="color:#ffcc44">' + c.gold + ' GP</span></div>' +
+      '<div class="wiz-box-title"><span>IDENTIFY (100 GP EACH)</span><span style="color:var(--crt-hi)">' + c.gold + ' GP</span></div>' +
       '<div class="wiz-menu">' +
         unids.map((x, n) => '<button class="wiz-opt" data-action="id:' + x.i + '"><span>' + (n + 1) + ') ' + escapeHtml(itemDisplayName(x.e)) + '</span><span class="price">100 GP</span></button>').join('') +
         '<button class="wiz-opt" data-action="l"><span><span class="key">L</span><span class="diamond">&diams;</span>EAVE</span></button>' +
@@ -191,7 +191,7 @@ function renderBoltacsUncurse() {
   if (!cursed.length) { renderBoltacs(c.name + ' HAS NO CURSED ITEMS.'); return; }
   setMenuHtml(
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>UNCURSE (250 GP EACH)</span><span style="color:#ffcc44">' + c.gold + ' GP</span></div>' +
+      '<div class="wiz-box-title"><span>UNCURSE (250 GP EACH)</span><span style="color:var(--crt-hi)">' + c.gold + ' GP</span></div>' +
       '<div class="wiz-menu">' +
         cursed.map((x, n) => '<button class="wiz-opt" data-action="uc:' + x.i + '"><span>' + (n + 1) + ') ' + escapeHtml(itemDisplayName(x.e)) + '</span><span class="price">250 GP</span></button>').join('') +
         '<button class="wiz-opt" data-action="l"><span><span class="key">L</span><span class="diamond">&diams;</span>EAVE</span></button>' +
@@ -231,10 +231,10 @@ function renderInn(notice) {
 
   setTopBand('CASTLE', 'THE ADVENTURER\'S INN &nbsp;|&nbsp; DAY ' + G.day);
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#58e858; color:#58e858; padding:6px 10px">' + notice + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); padding:6px 10px">' + notice + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>THE ADVENTURER\'S INN</span><span style="color:#ffcc44">PARTY GOLD: ' + partyGoldTotal() + ' GP</span></div>' +
-      '<div style="font-size:12px; color:#ccc; margin-bottom:6px">CHOOSE ACCOMMODATIONS FOR THE WHOLE LIVING PARTY:</div>' +
+      '<div class="wiz-box-title"><span>THE ADVENTURER\'S INN</span><span style="color:var(--crt-hi)">PARTY GOLD: ' + partyGoldTotal() + ' GP</span></div>' +
+      '<div style="font-size:12px; color:var(--crt-fg); margin-bottom:6px">CHOOSE ACCOMMODATIONS FOR THE WHOLE LIVING PARTY:</div>' +
       '<div class="wiz-menu">' +
         INN_ROOMS.map((r, i) =>
           '<button class="wiz-opt" data-action="room:' + r.id + '"><span><span class="key">' + (i + 1) + ')</span> ' + r.name + '</span><span class="dim">' + r.desc + '</span></button>'
@@ -327,11 +327,11 @@ function renderTemple(notice) {
   }).join('');
 
   setMenuHtml(
-    (notice ? '<div class="wiz-box" style="border-color:#42e8ff; color:#42e8ff; padding:6px 10px">' + escapeHtml(notice) + '</div>' : '') +
+    (notice ? '<div class="wiz-box" style="border-color:var(--crt-hi); color:var(--crt-hi); padding:6px 10px">' + escapeHtml(notice) + '</div>' : '') +
     '<div class="wiz-box">' +
-      '<div class="wiz-box-title"><span>TEMPLE OF CANT — WHO NEEDS AID?</span><span style="color:#ffcc44">' + partyGoldTotal() + ' GP</span></div>' +
+      '<div class="wiz-box-title"><span>TEMPLE OF CANT — WHO NEEDS AID?</span><span style="color:var(--crt-hi)">' + partyGoldTotal() + ' GP</span></div>' +
       '<div class="wiz-menu">' +
-        (rows || '<div style="color:#888">NO PARTY.</div>') +
+        (rows || '<div style="color:var(--crt-mid)">NO PARTY.</div>') +
         '<button class="wiz-opt" data-action="l"><span><span class="key">L</span><span class="diamond">&diams;</span>EAVE</span><span class="dim">RETURN TO CASTLE</span></button>' +
       '</div>' +
     '</div>'
