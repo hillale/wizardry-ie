@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WIZARDRY - A Tribute</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; }
+  body {
+    background: #050505;
+    color: #d8d8d8;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh;
+    padding: 10px;
+  }
+  #screen {
+    width: 920px; max-width: 100%;
+    aspect-ratio: 4 / 3;
+    min-height: 560px;
+    max-height: calc(100vh - 20px);
+    background: #0a0a0a;
+    border: 2px solid #3a3a3a;
+    outline: 1px solid #161616;
+    display: flex; flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 60px rgba(0,0,0,0.9), inset 0 0 120px rgba(0,0,0,0.6);
+  }
+  /* scanline flicker */
+  #screen::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0 1px, transparent 1px 3px);
+    mix-blend-mode: overlay;
+  }
+  #top { flex: 1; display: flex; gap: 6px; padding: 8px; min-height: 0; }
+  #viewport-wrap {
+    flex: 1 1 62%; position: relative;
+    border: 1px solid #4a4a4a;
+    background: #000;
+    overflow: hidden;
+  }
+  #view { width: 100%; height: 100%; display: block; }
+  #rightcol {
+    flex: 1 1 36%; display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  }
+  .box { border: 1px solid #3a3a3a; padding: 6px; background: #0d0d0d; }
+  #status-line { font-size: 11px; color: #b8b8b8; letter-spacing: 1px; text-align: center; }
+  #roster { flex: 1; overflow: hidden; font-size: 12px; line-height: 1.55; }
+  #roster .row { display: flex; justify-content: space-between; gap: 6px; padding: 3px 4px; border-bottom: 1px dotted #2a2a2a; }
+  #roster .row:last-child { border-bottom: none; }
+  #roster .name { color: #ffe08a; font-weight: bold; letter-spacing: 0.5px; }
+  .status-ok { color: #7ee07e; }
+  .status-asleep { color: #88b6ff; }
+  .status-dead, .status-ash { color: #ff6a6a; }
+  .status-paralyzed { color: #d8a6ff; }
+  .status-poisoned { color: #b6ff7e; }
+  #bottom {
+    flex: 0 0 38%; max-height: 38%; min-height: 0;
+    border-top: 1px solid #4a4a4a;
+    display: flex; flex-direction: column;
+    background: #070707;
+    overflow: hidden;
+  }
+  #msg-wrap { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  #messages {
+    position: absolute; inset: 0;
+    overflow-y: auto; overscroll-behavior: contain;
+    padding: 8px 12px; font-size: 13px; line-height: 1.45;
+    scrollbar-width: thin; scrollbar-color: #4a4a4a #0a0a0a;
+  }
+  /* Fade top edge only while there is history above the fold. */
+  #msg-wrap.scrolled-up::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px;
+    background: linear-gradient(to bottom, #070707, rgba(7,7,7,0)); z-index: 2;
+    pointer-events: none;
+  }
+  /* Explicit affordance: WebKit overlay scrollbars auto-hide. */
+  #msg-more {
+    position: absolute; right: 10px; top: 2px; z-index: 3;
+    display: none; font-size: 10px; letter-spacing: 1px; color: #8a8a6a;
+    background: rgba(7,7,7,0.85); padding: 1px 5px; pointer-events: none;
+  }
+  #msg-wrap.scrolled-up #msg-more { display: block; }
+  #messages::-webkit-scrollbar { width: 8px; }
+  #messages::-webkit-scrollbar-track { background: #0a0a0a; }
+  #messages::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 2px; }
+  #messages::-webkit-scrollbar-thumb:hover { background: #555; }
+  .msg { margin: 0 0 1px 0; }
+  .msg.good { color: #8df08d; }
+  .msg.bad { color: #ff7a6a; }
+  .msg.warn { color: #ffd66a; }
+  .msg.cyan { color: #7ee0e0; }
+  .msg.dim { color: #9a9a9a; }
+  #prompt-line {
+    padding: 5px 12px; border-top: 1px solid #262626;
+    font-size: 12px; color: #ffcc66; letter-spacing: 1px; min-height: 22px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  #keystrip {
+    display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px;
+    border-top: 1px solid #2e2e2e; background: #0a0a0a;
+  }
+  .key-btn {
+    background: #111; color: #e6e6e6; border: 1px solid #3d3d3d;
+    padding: 4px 8px; font-size: 11px; font-family: inherit;
+    cursor: pointer; letter-spacing: 1px; text-transform: uppercase;
+    user-select: none;
+  }
+  .key-btn:hover { background: #1d1d1d; border-color: #6b6b6b; }
+  .key-btn.active { background: #2a2a2a; border-color: #ffcc66; color: #ffcc66; }
+  .key-btn.disabled { opacity: 0.35; cursor: default; }
+  #overlay {
+    position: absolute; inset: 0; display: none;
+    background: rgba(0,0,0,0.92); z-index: 20; text-align: center;
+    padding: 40px; overflow: auto;
+  }
+  #overlay.show { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; }
+  #overlay h1 {
+    font-family: Georgia, 'Times New Roman', serif; font-weight: bold;
+    font-size: 56px; letter-spacing: 10px; color: #f5e9c8;
+    text-shadow: 0 0 18px rgba(255,220,130,0.35), 0 2px 0 #2c2515;
+    margin-bottom: 6px;
+  }
+  #overlay h2 { font-family: Georgia, serif; font-weight: normal; font-style: italic; font-size: 17px; color: #d8c890; letter-spacing: 2px; }
+  #overlay p { font-size: 13px; color: #bbb; letter-spacing: 2px; }
+  #overlay .press { font-size: 16px; color: #ffcc66; letter-spacing: 6px; animation: blink 1.2s infinite; }
+  @keyframes blink { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0.25; } }
+  #overlay .credits { font-size: 10px; color: #777; max-width: 420px; letter-spacing: 0.5px; line-height: 1.6; }
+  #overlay .btn { font-family: inherit; background: #1a1a1a; color: #eee; border: 1px solid #555; padding: 10px 18px; font-size: 13px; letter-spacing: 2px; cursor: pointer; }
+  #overlay .btn:hover { border-color: #ffcc66; color: #ffcc66; }
+  .statline { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; font-size: 12px; color: #ddd; }
+  .statline b { color: #ffcc66; }
+  .class-pill { display: inline-block; padding: 4px 10px; margin: 3px; border: 1px solid #444; background: #141414; cursor: pointer; font-size: 11px; letter-spacing: 1px; }
+  .class-pill:hover { border-color: #ffcc66; background: #1d1a10; }
+  .class-pill.disabled { opacity: 0.3; cursor: default; }
+  .grid-table { display: grid; gap: 2px; font-size: 12px; text-align: left; }
+  .grid-table .hdr { color: #ffcc66; letter-spacing: 2px; padding: 2px 6px; }
+  .grid-table .row { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr 1fr; padding: 2px 6px; border-bottom: 1px dotted #222; }
+  .grid-table .row.hdr { border-bottom: 1px solid #333; }
+  .automap { font-size: 14px; line-height: 1.1; color: #9fe0a0; letter-spacing: 2px; }
+  .verdict {
+    font-size: 12px; letter-spacing: 2px; padding: 5px 14px;
+    border: 1px solid; border-radius: 2px; margin-top: 2px;
+  }
+  .verdict.ok { color: #8df08d; border-color: #2f6b2f; background: rgba(60,140,60,0.10); }
+  .verdict.bad { color: #ff8a7a; border-color: #6b2f2f; background: rgba(150,50,50,0.12); }
+  .verdict-hint { font-size: 11px; color: #9a9a9a; letter-spacing: 1px; }
+  @keyframes verdictFlash {
+    0%   { background: rgba(220,60,60,0.55); border-color: #ff6a5a; }
+    100% { background: rgba(150,50,50,0.12); border-color: #6b2f2f; }
+  }
+  .verdict.bad.flash { animation: verdictFlash 0.45s ease-out; }
+  .btn.dim { opacity: 0.45; }
+  .help-block { text-align: left; max-width: 560px; font-size: 12px; line-height: 1.7; color: #cfcfcf; }
+  .help-block b { color: #ffcc66; }
+  @media (max-width: 760px) {
+    #screen { aspect-ratio: auto; min-height: 100vh; }
+    #top { flex-direction: column; flex: none; height: 300px; }
+    #rightcol { flex: none; height: 130px; flex-direction: row; }
+    #roster { flex: 1; }
+    #bottom { flex: 1 1 auto; min-height: 0; max-height: 46vh; }
+  }
+</style>
+</head>
+<body>
+<div id="screen">
+  <div id="top">
+    <div id="viewport-wrap"><canvas id="view" width="560" height="380"></canvas></div>
+    <div id="rightcol">
+      <div id="status-line" class="box">WIZARDRY</div>
+      <div id="roster" class="box"></div>
+    </div>
+  </div>
+  <div id="bottom">
+    <div id="msg-wrap"><div id="messages"></div><span id="msg-more">&#9650; OLDER</span></div>
+    <div id="prompt-line"><span id="prompt-text"></span><span id="prompt-sub"></span></div>
+    <div id="keystrip"></div>
+  </div>
+  <div id="overlay"></div>
+</div>
+<script>
+
+'use strict';
+/* =========================================================================
+   WIZARDRY - a tribute recreation
+   Sections: STATE / UTIL / AUDIO / MAZE GEN / RENDER / UI / VIEWS / INPUT
+   ========================================================================= */
+
+/* ---------------- STATE ---------------- */
+const SAVE_KEY = 'wizardry_ie_save_v1';
+const G = {};
+
+function defaultState() {
+  return {
+    view: 'title',           // title | town | chargen | inn | boltacs | temple | maze | combat | dead-party
+    day: 1,
+    gold: 0,
+    floor: 1,
+    party: [],               // characters
+    maze: null,              // current floor maze state
+    combat: null,
+    chargen: null,           // temp chargen progress
+    muted: false,
+    automap: false,
+    helpOpen: false,
+    log: [],
+  };
+}
+
+function freshChar(name, race, align, cls, attrs, level) {
+  return {
+    name, race, align, cls, level: level || 1,
+    xp: 0, age: 18 + Math.floor(Math.random() * 30),
+    stats: attrs,             // {str,iq,pie,vit,agi,luk,con}
+    hp: 0, maxHp: 0,
+    sp: 0, maxSp: 0,          // spell points
+    ac: 9,
+    status: 'OK',             // OK ASLEEP DEAD ASHES PARALYZED POISONED
+    weapon: null, armor: null, shield: null, misc: [], // misc = consumables/rings
+    spellsKnown: [],
+  };
+}
+
+function totalStats(a) { return a.str + a.iq + a.pie + a.vit + a.agi + a.luk + a.con; }
+
+function xpForNext(level) { return 40 + (level - 1) * 40; }
+
+function maxHpFor(c) {
+  const hd = c.level * (c.cls === 'FIGHTER' || c.cls === 'LORD' || c.cls === 'SAMURAI' ? 10 : (c.cls === 'PRIEST' || c.cls === 'THIEF' || c.cls === 'NINJA') ? 8 : 6);
+  const vitBonus = Math.floor(c.stats.vit / 3);
+  return Math.max(4, Math.floor(hd / 2) + vitBonus + c.level * 2);
+}
+
+function spellSlotsPerLevel(cls) {
+  if (cls === 'MAGE') return 2;
+  if (cls === 'PRIEST') return 2;
+  if (cls === 'BISHOP') return 1;
+  if (cls === 'LORD' || cls === 'SAMURAI') return c => c.level >= 3 ? 1 : 0;
+  return 0;
+}
+
+/* ---------------- UTIL ---------------- */
+function mulberry32(a) {
+  return function() {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function rng() { return Math.random(); }
+function ri(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
+function roll3d6() { return ri(1,6) + ri(1,6) + ri(1,6); }
+function rollDice(n, sides) { let s = 0; for (let i = 0; i < n; i++) s += ri(1, sides); return s; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+/* Append a line to the transcript. The log is trimmed by both count and
+   rendered height so a long play session cannot bloat the DOM. */
+function msg(t, cls) {
+  G.log = G.log || [];
+  G.log.push({ t: t, cls: cls || '' });
+  if (G.log.length > 80) G.log.shift();
+  renderMessages();
+}
+function clearMsgs() { G.log = []; renderMessages(); }
+
+function saveGame() {
+  try {
+    const s = JSON.parse(JSON.stringify({
+      view: G.view === 'combat' ? 'maze' : G.view,
+      day: G.day, gold: G.gold, floor: G.floor,
+      party: G.party, maze: G.maze, muted: G.muted,
+    }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+    return true;
+  } catch (e) { return false; }
+}
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (e) { return null; }
+}
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+function fmtMoney(n) { return n + ' GP'; }
+function dieStr(n, sides) { return n + 'd' + sides; }
+
+/* ---------------- AUDIO ---------------- */
+let AC = null;
+function audioCtx() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  return AC;
+}
+function beep(freq, dur, vol, type) {
+  if (G.muted) return;
+  const ctx = audioCtx(); if (!ctx) return;
+  try {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || 'square'; o.frequency.value = freq;
+    g.gain.value = vol || 0.03;
+    o.connect(g); g.connect(ctx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    o.stop(ctx.currentTime + dur);
+  } catch (e) {}
+}
+function sfxStep() { beep(180, 0.06, 0.02, 'triangle'); }
+function sfxHit() { beep(90, 0.12, 0.05, 'sawtooth'); }
+function sfxHeal() { beep(660, 0.18, 0.04, 'sine'); }
+function sfxBad() { beep(70, 0.25, 0.05, 'sawtooth'); }
+
+/* ---------------- DOM HELPERS ---------------- */
+const $ = id => document.getElementById(id);
+const rosterEl = () => $('roster');
+const statusEl = () => $('status-line');
+const msgsEl = () => $('messages');
+const promptEl = () => $('prompt-text');
+const promptSubEl = () => $('prompt-sub');
+const keystripEl = () => $('keystrip');
+const overlayEl = () => $('overlay');
+
+function setPrompt(t, sub) {
+  promptEl().textContent = t || '';
+  promptSubEl().textContent = sub || '';
+}
+
+function renderMessages() {
+  const el = msgsEl();
+  if (!el) return;
+  // Respect a reader who has scrolled up to re-read the log.
+  const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+  el.innerHTML = (G.log || []).map(m =>
+    '<div class="msg ' + (m.cls || '') + '">' + escapeHtml(m.t) + '</div>').join('');
+  if (atBottom) el.scrollTop = el.scrollHeight;
+  updateLogAffordance();
+}
+
+/* Show the "older messages above" cue only when there is history off-screen. */
+function updateLogAffordance() {
+  const el = msgsEl();
+  const wrap = document.getElementById('msg-wrap');
+  if (!el || !wrap) return;
+  const above = el.scrollTop > 4;
+  wrap.classList.toggle('scrolled-up', above);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderStatus() {
+  statusEl().textContent = 'DAY ' + G.day + '  |  FLOOR ' + G.floor + '  |  GOLD ' + fmtMoney(G.gold) + (G.muted ? '  |  MUTED' : '');
+}
+function renderRoster() {
+  rosterEl().innerHTML = (G.party || []).map((c, i) => {
+    const cls = c.status === 'OK' ? 'status-ok' : c.status === 'ASLEEP' ? 'status-asleep' : c.status === 'DEAD' || c.status === 'ASHES' ? 'status-dead' : c.status === 'PARALYZED' ? 'status-paralyzed' : c.status === 'POISONED' ? 'status-poisoned' : 'status-ok';
+    return '<div class="row"><span class="name">' + escapeHtml(c.name) + '</span><span>' + escapeHtml(c.cls) + '</span><span>AC ' + c.ac + '</span><span>HP ' + c.hp + '/' + c.maxHp + '</span><span class="' + cls + '">' + c.status + '</span></div>';
+  }).join('') || '<div class="dim">NO PARTY</div>';
+}
+function renderKeystrip(items) {
+  keystripEl().innerHTML = '';
+  items.forEach(it => {
+    const b = document.createElement('button');
+    b.className = 'key-btn' + (it.disabled ? ' disabled' : '');
+    b.textContent = it.label;
+    b.dataset.key = it.key;
+    if (!it.disabled) b.addEventListener('click', () => doKey(it.key));
+    keystripEl().appendChild(b);
+  });
+}
+function renderChrome() { renderStatus(); renderRoster(); }
+
+/* ---------------- MAZE GEN ---------------- */
+const MAZE_SIZE = 16;
+function genMaze(floor) {
+  const seed = floor * 7919 + 1337;
+  const rand = mulberry32(seed);
+  const W = MAZE_SIZE, H = MAZE_SIZE;
+  const walls = [];
+  for (let x = 0; x < W; x++) { walls[x] = []; for (let y = 0; y < H; y++) walls[x][y] = { n: true, e: true, s: true, w: true }; }
+  const visited = [];
+  for (let x = 0; x < W; x++) { visited[x] = []; for (let y = 0; y < H; y++) visited[x][y] = false; }
+  const stack = [[0, 0]];
+  visited[0][0] = true;
+  const dirs = [ [0, -1, 'n', 's'], [1, 0, 'e', 'w'], [0, 1, 's', 'n'], [-1, 0, 'w', 'e'] ];
+  while (stack.length) {
+    const [cx, cy] = stack[stack.length - 1];
+    const options = [];
+    for (const [dx, dy, side, opp] of dirs) {
+      const nx = cx + dx, ny = cy + dy;
+      if (nx >= 0 && nx < W && ny >= 0 && ny < H && !visited[nx][ny]) options.push([nx, ny, side, opp]);
+    }
+    if (!options.length) { stack.pop(); continue; }
+    const [nx, ny, side, opp] = options[Math.floor(rand() * options.length)];
+    walls[cx][cy][side] = false;
+    walls[nx][ny][opp] = false;
+    visited[nx][ny] = true;
+    stack.push([nx, ny]);
+  }
+  const internal = [];
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
+    if (x > 0 && walls[x][y]['w']) internal.push([x, y, 'w', x - 1, y, 'e']);
+    if (y > 0 && walls[x][y]['n']) internal.push([x, y, 'n', x, y - 1, 's']);
+  }
+  const loopCount = Math.floor(internal.length * 0.18);
+  for (let i = 0; i < loopCount; i++) {
+    const idx = Math.floor(rand() * internal.length);
+    const [x, y, side, nx, ny, opp] = internal.splice(idx, 1)[0];
+    walls[x][y][side] = false;
+    walls[nx][ny][opp] = false;
+  }
+  const edges = [];
+  for (let x = 1; x < W; x++) for (let y = 0; y < H; y++) {
+    if (!walls[x][y]['w']) edges.push({ x, y, side: 'w' });
+  }
+  for (let x = 0; x < W; x++) for (let y = 1; y < H; y++) {
+    if (!walls[x][y]['n']) edges.push({ x, y, side: 'n' });
+  }
+  const doors = {};
+  const doorCount = 6 + Math.floor(rand() * 4);
+  for (let i = 0; i < doorCount; i++) {
+    if (!edges.length) break;
+    const idx = Math.floor(rand() * edges.length);
+    const e = edges.splice(idx, 1)[0];
+    const key = e.x + ',' + e.y + ',' + e.side;
+    doors[key] = { locked: rand() < 0.35, open: false };
+    walls[e.x][e.y][e.side] = true; // will render as door, treated as closed until opened
+  }
+  let far = { x: W - 1, y: H - 1 }, best = -1;
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
+    const dd = x * x + y * y;
+    if (dd > best) { best = dd; far = { x, y }; }
+  }
+  const maze = {
+    seed, floor, size: W, walls, doors,
+    stairsDown: far, stairsUp: { x: 0, y: 0 },
+    monsters: {},
+    player: { x: 0, y: 0, dir: 1 },
+  };
+  if (floor === 1) {
+    maze.monsters['1,0'] = [{ type: 'ORC', count: 2 }];
+    maze.monsters['3,0'] = [{ type: 'KOBOLD', count: 3 }];
+  }
+  return maze;
+}
+function doorAt(maze, x, y, side) { return maze.doors[x + ',' + y + ',' + side] || null; }
+function wallBetween(maze, x, y, side) {
+  const d = doorAt(maze, x, y, side);
+  if (d) return d.open ? null : 'door';
+  return maze.walls[x][y][side] ? 'wall' : null;
+}
+function otherSide(side) { return { n: 's', e: 'w', s: 'n', w: 'e' }[side]; }
+const DIRS = [ { dx: 0, dy: -1, side: 'n' }, { dx: 1, dy: 0, side: 'e' }, { dx: 0, dy: 1, side: 's' }, { dx: -1, dy: 0, side: 'w' } ];
+function mazeNext(maze, x, y, dir) {
+  const d = DIRS[dir];
+  return { x: x + d.dx, y: y + d.dy };
+}
+
+/* ---------------- RENDER ---------------- */
+const VIEW = { ctx: null, w: 560, h: 380 };
+/* Size the canvas backing store to its CSS box (x devicePixelRatio) so lines
+   stay crisp instead of being upscaled from a fixed 560x380 buffer. Drawing
+   coordinates stay in CSS pixels because the context is scaled by dpr. */
+function initView() {
+  const c = $('view');
+  if (!c) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = c.getBoundingClientRect();
+  const cssW = Math.max(240, Math.round(rect.width) || 560);
+  const cssH = Math.max(180, Math.round(rect.height) || 380);
+  c.width = Math.round(cssW * dpr);
+  c.height = Math.round(cssH * dpr);
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  VIEW.ctx = ctx;
+  VIEW.w = cssW;
+  VIEW.h = cssH;
+}
+
+/* Re-init on container resize, then repaint. */
+function watchViewSize() {
+  const wrap = document.getElementById('viewport-wrap');
+  if (!wrap || typeof ResizeObserver === 'undefined') return;
+  let pending = null;
+  const ro = new ResizeObserver(() => {
+    if (pending) return;
+    pending = setTimeout(() => { pending = null; initView(); drawView(); }, 80);
+  });
+  ro.observe(wrap);
+}
+/* ---------------- WIREFRAME VIEW ----------------
+   Real perspective projection: (x, y, z) in cell units maps to
+   sx = cx + x*fx/z, sy = cy + y*fy/z. Walls are quads between depth planes,
+   an open side is a gap in the outline, and a blocking wall ends the ray.
+   x: -0.5 left .. +0.5 right   y: ceil (neg) .. floor (pos)   z: depth     */
+const VIEW_FX = 0.44;
+const VIEW_FY = 0.42;
+const WALL_CEIL = -0.58, WALL_FLOOR = 0.58;
+const VIEW_DEPTH = 4;
+
+const COL_EDGE_NEAR = 'rgba(255,255,255,0.98)';
+const COL_EDGE_FAR = 'rgba(170,170,170,0.75)';
+const COL_FACE_FILL = '#4a4a4a';     // far wall: clearly a surface
+const COL_SIDE_FILL = '#313131';     // side walls: one step darker
+const COL_NEAR_FILL = '#5a5a5a';     // near geometry reads brightest
+
+function vproj(x, y, z) {
+  const fx = VIEW.w * VIEW_FX;
+  const fy = VIEW.h * VIEW_FY;
+  return [VIEW.w / 2 + (x * fx) / z, VIEW.h / 2 + (y * fy) / z];
+}
+
+function vquad(pts, fill, stroke, width) {
+  const ctx = VIEW.ctx;
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width || 1; ctx.stroke(); }
+}
+
+function sideWall(x, zA, zB) {
+  return [
+    vproj(x, WALL_CEIL, zA), vproj(x, WALL_CEIL, zB),
+    vproj(x, WALL_FLOOR, zB), vproj(x, WALL_FLOOR, zA),
+  ];
+}
+
+function frontWall(z) {
+  return [
+    vproj(-0.5, WALL_CEIL, z), vproj(0.5, WALL_CEIL, z),
+    vproj(0.5, WALL_FLOOR, z), vproj(-0.5, WALL_FLOOR, z),
+  ];
+}
+
+/* Floor + ceiling rails at a given depth. These converge on the vanishing
+   point, which is what makes the corridor legible as receding space. */
+function depthRails(z, alpha) {
+  const ctx = VIEW.ctx;
+  ctx.strokeStyle = 'rgba(210,210,210,' + alpha.toFixed(3) + ')';
+  ctx.lineWidth = 1.2;
+  const fl = vproj(-0.5, WALL_FLOOR, z), fr = vproj(0.5, WALL_FLOOR, z);
+  ctx.beginPath(); ctx.moveTo(fl[0], fl[1]); ctx.lineTo(fr[0], fr[1]); ctx.stroke();
+  const cl = vproj(-0.5, WALL_CEIL, z), cr = vproj(0.5, WALL_CEIL, z);
+  ctx.beginPath(); ctx.moveTo(cl[0], cl[1]); ctx.lineTo(cr[0], cr[1]); ctx.stroke();
+}
+
+/* A solid wall surface: fill, bright outline, corner posts and two courses
+   of masonry so it reads as a wall rather than a dark void. */
+/* Lighten/darken a #rrggbb colour by factor f. */
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, Math.round(((n >> 16) & 255) * f));
+  const g = Math.min(255, Math.round(((n >> 8) & 255) * f));
+  const b = Math.min(255, Math.round((n & 255) * f));
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
+}
+
+function wallFace(z, edge, alpha, fill) {
+  const ctx = VIEW.ctx;
+  const pts = frontWall(z);
+  vquad(pts, fill || COL_FACE_FILL, edge, 2.0);
+
+  // corner posts
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 1.8;
+  for (const px of [-0.5, 0.5]) {
+    const a = vproj(px, WALL_CEIL, z), b = vproj(px, WALL_FLOOR, z);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  }
+
+  // two horizontal courses
+  ctx.strokeStyle = 'rgba(190,190,190,' + (alpha * 0.55).toFixed(3) + ')';
+  ctx.lineWidth = 1;
+  for (const fy of [-0.19, 0.19]) {
+    const a = vproj(-0.5, fy, z), b = vproj(0.5, fy, z);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  }
+}
+
+function drawWireframe(maze) {
+  const ctx = VIEW.ctx;
+  const w = VIEW.w, h = VIEW.h;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, w, h);
+
+  if (!maze) {
+    ctx.fillStyle = '#3a3a3a';
+    ctx.textAlign = 'center';
+    ctx.font = '15px ui-monospace, Menlo, monospace';
+    ctx.fillText('THE EDGE OF TOWN', w / 2, h / 2 - 6);
+    ctx.font = '11px ui-monospace, Menlo, monospace';
+    ctx.fillText('PRESS (E) TO ENTER THE MAZE', w / 2, h / 2 + 18);
+    return;
+  }
+
+  const dir = maze.player.dir;
+  const AHEAD = DIRS[dir].side;
+  const LEFT = ['w', 'n', 'e', 's'][dir];
+  const RIGHT = ['e', 's', 'w', 'n'][dir];
+
+  for (let i = 0; i <= VIEW_DEPTH; i++) {
+    const cellX = maze.player.x + DIRS[dir].dx * i;
+    const cellY = maze.player.y + DIRS[dir].dy * i;
+    const inBounds = cellX >= 0 && cellY >= 0 && cellX < maze.size && cellY < maze.size;
+
+    const t = Math.max(0, 1 - i / (VIEW_DEPTH + 0.6));
+    const edge = t > 0.45 ? COL_EDGE_NEAR : COL_EDGE_FAR;
+
+    // Cell i spans z = i .. i+1 (z=0 is the camera). The cell the player
+    // stands in must start close enough that its side walls run off the
+    // edges of the frame; drawing it from z=1 is what left the near walls
+    // missing and made the corridor look like it had lost a frame.
+    const zNear = (i === 0) ? 0.28 : i;
+    const zFar = i + 1;
+
+    if (!inBounds) {
+      if (i === 0) wallFace(zFar, edge, t, shade(COL_NEAR_FILL, 1));
+      break;
+    }
+
+    // Floor/ceiling rails make the depth readable.
+    depthRails(zFar, 0.30 + 0.55 * t);
+
+    const wallL = wallBetween(maze, cellX, cellY, LEFT);
+    const wallR = wallBetween(maze, cellX, cellY, RIGHT);
+    const wallA = wallBetween(maze, cellX, cellY, AHEAD);
+
+    const sideShade = shade(COL_SIDE_FILL, 0.5 + 0.5 * t);
+    if (wallL) vquad(sideWall(-0.5, zNear, zFar), wallL === 'door' ? '#3a2c1a' : sideShade, edge, 1.6);
+    if (wallR) vquad(sideWall(0.5, zNear, zFar), wallR === 'door' ? '#3a2c1a' : sideShade, edge, 1.6);
+
+    // Far jambs for open sides so the mouth of a passage has an outline.
+    if (!wallL) {
+      const a = vproj(-0.5, WALL_CEIL, zFar), b = vproj(-0.5, WALL_FLOOR, zFar);
+      ctx.strokeStyle = 'rgba(185,185,185,0.55)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+    if (!wallR) {
+      const a = vproj(0.5, WALL_CEIL, zFar), b = vproj(0.5, WALL_FLOOR, zFar);
+      ctx.strokeStyle = 'rgba(185,185,185,0.55)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+
+    // Stairs on the floor of this cell.
+    const isDown = maze.stairsDown && cellX === maze.stairsDown.x && cellY === maze.stairsDown.y;
+    const isUp = maze.stairsUp && cellX === maze.stairsUp.x && cellY === maze.stairsUp.y;
+    if (isDown || isUp) {
+      ctx.strokeStyle = '#8df08d';
+      ctx.lineWidth = 1.5;
+      for (let s = 0; s < 4; s++) {
+        const z = zNear + (s + 1) * ((zFar - zNear) / 5);
+        const inset = 0.30 - s * 0.045;
+        const a = vproj(-inset, WALL_FLOOR - 0.02, z);
+        const b = vproj(inset, WALL_FLOOR - 0.02, z);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      }
+      const lbl = vproj(0, WALL_FLOOR + 0.07, zNear + (zFar - zNear) * 0.5);
+      ctx.fillStyle = '#8df08d';
+      ctx.font = 'bold 10px ui-monospace, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(isUp ? 'UP' : 'DOWN', lbl[0], lbl[1]);
+    }
+
+    // Monsters standing in this cell.
+    const mk = cellX + ',' + cellY;
+    const groups = maze.monsters && maze.monsters[mk];
+    if (groups && groups.length) {
+      const zc = zNear + (zFar - zNear) * 0.45;
+      const unit = (h * VIEW_FY) / zc;
+      const size = Math.min(unit * 0.60, h * 0.52);
+      const n = groups.length;
+      groups.forEach((g, gi) => {
+        const px = (gi - (n - 1) / 2) * size * 0.9;
+        const footX = vproj(px / (w * VIEW_FX), 0, zc)[0];
+        const footY = vproj(0, WALL_FLOOR, zc)[1];
+        drawSprite(g.type, footX - size / 2, footY - size, size, size);
+      });
+    }
+
+    if (wallA) {
+      wallFace(zFar, edge, t, shade(COL_FACE_FILL, 0.55 + 0.45 * t));
+      if (wallA === 'door') {
+        const dh = (WALL_FLOOR - WALL_CEIL) * 0.74, dw = 0.60;
+        const yTop = WALL_FLOOR - dh;
+        vquad([
+          vproj(-dw / 2, yTop, zFar), vproj(dw / 2, yTop, zFar),
+          vproj(dw / 2, WALL_FLOOR, zFar), vproj(-dw / 2, WALL_FLOOR, zFar),
+        ], '#1d1710', '#ffcc66', 1.6);
+        const knob = vproj(dw / 2 - 0.08, (yTop + WALL_FLOOR) / 2, zFar);
+        ctx.fillStyle = '#ffcc66';
+        ctx.beginPath(); ctx.arc(knob[0], knob[1], Math.max(1.5, 2.6 * t + 0.8), 0, Math.PI * 2); ctx.fill();
+        const dr = doorAt(maze, cellX, cellY, AHEAD);
+        if (dr && dr.locked) {
+          const lk = vproj(0, yTop - 0.10, zFar);
+          ctx.fillStyle = '#ff9d66';
+          ctx.font = 'bold 9px ui-monospace, Menlo, monospace';
+          ctx.fillText('LOCKED', lk[0], lk[1]);
+        }
+      }
+      break;
+    }
+  }
+
+  const grad = ctx.createRadialGradient(w / 2, h / 2, h * 0.36, w / 2, h / 2, h * 0.95);
+  grad.addColorStop(0, 'rgba(0,0,0,0)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.55)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+}
+
+const SPRITES = {
+  KOBOLD:   ['. . . . . . . . . . . . . . . . .','. . . . . . . . . . . . . . . . .','. . . . . . . # . . . . . . . . .','. . . . # # # # # # . . . . . . .','. . . # # # # # # # # . . . . . .','. . . # . # # # . # # . . . . . .','. . . # # . # . . # # . . . . . .','. . . # # # # # # # . . . . . . .','. . . # . # . # . # . . . . . . .','. . . . # # # # # . . . . . . . .','. . . # # # # . . . # # # # . . .','. . # # # . . . . . . # # # # . .','. # # # . . . . . . . . . . # # .','. # # . . . . . . . . . . . . # .','. . . . . . . . . . . . . . . . .','. . . . . . . . . . . . . . . . .'],
+  GIANT_RAT: ['. . . . . . . . . . . . . . . . .','. . . . . . . # . . . . . . . . .','. . . . . . . # # . . . . . . . .','. . . . . . # # # . . . . . . . .','. . . . # # # # # . . . . . . . .','. . . # # # # # # # . . . . . . .','. . . # # . # . . # # . . . . . .','. . . # # # # # # # # . . . . . .','. . . # . . . # . . # . . . . . .','. . . # . . . . . . # # # # . . .','. . # # . . . . . . . # # # . . .','. # # . . . . . . . . . # # . . .','. # # . . . . . . . . . . # . . .','. # # . . . . . . . . . . . . . .','. . . . . . . . . . . . . . . . .','. . . . . . . . . . . . . . . . .'],
+  ORC: ['. . . . . . # # # # . . . . . . . . .','. . . . . # # # # # # # . . . . . .','. . . . . # . # . # # # . . . . . . .','. . . . # # # # # # . # # . . . . .','. . . . # # # # # # # # # . . . . .','. . . # # . # # . # # . # # . . . . .','. . . # # # # # # # # # # # . . . . .','. . . # . # . # # . . # . # # . . . .','. . . # . # # # # # # . . # # # . . .','. . . # # # # . # # # . . . . . . .','. . # # # # . . . # # # # # . . . . .','. # # # . . . . . # # # # . . . . .','. # # . . . . . . . . . . . . . . . .','. . . . . . . . . . . . . . . . .','. . . . . . . . . . . . . . . . .','. . . . . . . . . . . . . . . . .'],
+  SKELETON: ['. . . . . . . # # # . . . . . . .','. . . . . . # # # # # # # . . . .','. . . . . # . # . # . # . . . . .','. . . . . # . # # # . # # . . . .','. . . . . # # # . # # . # . . . .','. . . . . . # # # # # # . . . . .','. . . . . . # # # # # . . . . .','. . . . . . . # # # . . . . .','. . . . . . # # # # # # # # . . .','. . . . . #  . . # . . . . . . .','. . . . # . . # # # . . . . . . .','. . . #  . . # . # . . . . . . .','. . . . # . . # # # # . . . . . .','. . . . # # # # # # . . . . . .','. . . . # # # . # # # . . . . . .','. . . . # # # . # # # . . . . . .'],
+  ZOMBIE: ['. . . . . . # # # . . . . . . . . .','. . . . # # # # # # . . . . . . .','. . . # . # . # # . . . . . . . . .','. . . # # # # . # # . . . . . . .','. . . # # # # # # # # . . . . . . .','. . . # . # . # . # . . . . . . .','. . . # . # # # # # # # # . . . . .','. . . # # # . # # # . # # . . . . .','. . . . # # # # # # # # . . . . . .','. . . . . # # # # # # . . . . . . .','. . . # # # . . # # . . . . . . . .','. . . . # # . . # # # # . . . . . .','. . . . # # . . # # # . . . . . .','. . . . . # # . . . # # . . . . . .','. . . . . . # # . . . # # . . . . .','. . . . . . . # . . . . # # . . . .'],
+  GOBLIN: ['. . . . . . . . . . . . . . . . . .','. . . . . . # . . . . # . . . . . .','. . . . . # # # # # # . . . . . . .','. . . . # . # . # # # . . . . . . .','. . . . # # # # . # # . . . . . . .','. . . . # . # # # # # . . . . . . .','. . . # # # . # # . # # # . . . . .','. . # # . # # . # # # # . . . . . .','. . # . # # # # # # . # . . . . . .','. . # # . # . # # # . # . . . . . .','. . . # # # # . # . # . . . . . .','. . . . # . . # # # . # . . . . . .','. . . . # # . # # . . # . . . . . .','. . . # . # # . # . . . . . . . .','. . . # # # . . . . . . . . . . . .','. . . . . . . . . . . . . . . . .'],
+  GIANT_SPIDER: ['. . . # . . . . . . . . # . .','. . # # . . . . . . . # # . .','. # . . . # # # # # . . . # .','. # . # # # # # # # # # . # .','. . # . # . # # # # . . # . .','. . . # # # . # . # # . . . .','. . . . . # # # # . . . . . .','. . . . # # # # # # # # . . .','. . . . # # # # # # # . . . .','. . . . # . # # # # . . . . .','. . . . . # . # . # # . . . .','. . . . # . . # # . # . . . .','. . . . # . . # # . . # . . .','. . . # . . . # # . . # . . .','. . . # # . . . . . . . # # . .','. . # . . . . . . . . . . . . .'],
+  SLIME: ['. . . . . . . . . . . . . . . . . . .','. . . . . . . . . # . . . . . . . . .','. . . . . . . . # # # # . . . . . . .','. . . . . . . # # # # # # # . . . . .','. . . . . # # # # # # # # # # . . . .','. . . . # # # # # # # # . # # # . . .','. . . . # . # # # # # # # # # # . . .','. . . . # # # # . # . # # # # # . . .','. . . . # # # # # # # # # # # # . . .','. . . # # # # # # # # # # # # # . . .','. . # # # # # # # # # # # # # # . .','. . # # # # . # # # # # # # # # . .','. . # # # # # # # # # # # # # # . .','. . . # # # # # # # # # # # # . . .','. . . . . # # # # # # # # # . . . . .','. . . . . . . . . . . . . . . . . .'],
+  WRAITH: ['. . . . . . . . . . . . . . . . . .','. . . . . . . . . # # . . . . . . .','. . . . . . . . . # # # . . . . . .','. . . . . . . # # # # # . . . . .','. . . . . . . # # # # . # # . . . . .','. . . . . . # # # # # . # # . . . . .','. . . . . # # # # # # # # # # . . .','. . . . . # # . # # # . # # . . . .','. . . . . # . # # # # # # # # . . .','. . . . # # . . # . . # . # . . . .','. . . . # . . # # # . . # . . . .','. . . . . . # . # # # . . . . .','. . . . . . . # . # . # . . . . .','. . . . . . . . # . # . . . . .','. . . . . . . . . # # . . . . .','. . . . . . . . . . # . . . . .'],
+  OGRE: ['. . . . . . # # # # . . . . . . . . .','. . . . . # # # # # # # # . . . . .','. . . . . # # . # # # . # # . . . . .','. . . . . # # # # # # . # # . . . . .','. . . . # # . # # . # . # . # . . . . .','. . . . # # # # # # . # # . # # . . . .','. . . . # . # # # # # # # . # # . . . .','. . . # # . # . # # # # # # . # . . .','. . # # # # . # # # . # . . # # . .','. . # # . # # # # # # # # . # . # # .','. . # # # # # # # # # # # # # # . .','. . # . # # . # # . # # . . # # . . .','. . # . . # . . # # . # # # # . . . .','. . # # . . . . # . # # . # . . . . .','. . # # # # . . . . # # # . . . . .','. . . . . . . . . . . . . . . . . .'],
+  GARGOYLE: ['. . . # . . . . . . . . # . . . .','. . . # # . . . . . . . # # . . .','. . . # . . . . # # . . . . . . .','. . . # . . . # # # # # . . . . .','. . . . . # # # # # # # . . . . .','. . . . # # # . # # . # # . . . .','. . . . # # # # # # # # . # . . .','. . . . # . # # # # . # # . . . .','. . . . . # # # # # # # # . . . .','. . . # . . # . # . # . . # . . .','. . . # . . . # # . . # . . # . .','. . . . . . . # # # . . . . . # .','. . . . . . # . # # . # # . # . .','. . . . . # . . # # # # # # # # . .','. . . . . # # . . . . . . . # . .','. . . . . . . . . . . . . . . . .'],
+  LICH: ['. . . . . . . . . . . . . . . . . . .','. . . . . . . # # # # . . . . . . .','. . . . . . . # # # # # # # # . . .','. . . . . . . # . # . # . # # . . .','. . . . . . . # # # . # . # . . . .','. . . . . . . # # . # # # . . . . .','. . . . . . . . . # # . . . . . . .','. . . . . . . . # # # # # # . . . .','. . . . . . . # # . . # # . # # . .','. . . . . . # # . . # # # . # . . .','. . . . . # # . # . . # . # . # . .','. . . . # # . # . . . # . . . # . .','. . . . # . # . . # . # . . . # . .','. . . . # . . . # . . # . . . # . .','. . . . . . . . . . . . . . . # . .','. . . . . . . . . . . . . . . # . .'],
+  DRAGON: ['. . . . . . . . . . . . . . . . . .','. . . . . . . . . . . . # . . . .','. . . . . . . . . . . . # # . . .','. . . . . . . . . . . # # # # . .','. . . . . . . . . . . # # # # . .','. . . . . . . . . . # # # . # . .','. . . . . . . . . # # # . # . . .','. . . . . . . . . # # . # . . . .','. . . . . . . # # # # # # . . . .','. . . . . . . # . # . # # . . . .','. . . . . . # # # # . # . # # # .','. . . . . # # # # . . . # . # # #','. . . . # # # # . . . . # # # . .','. . . . # # . . . . . . # . . . .','. . . . # . . . . . . . . . . . .','. . . . . . . . . . . . . . . . . .'],
+};
+const SPRITE_COLORS = {
+  KOBOLD: '#9ee07e', GIANT_RAT: '#caa07a', ORC: '#6fae5e', SKELETON: '#d8d8c4',
+  ZOMBIE: '#8fae6a', GOBLIN: '#5fae6f', GIANT_SPIDER: '#b07a9e', SLIME: '#7ec0ff',
+  WRAITH: '#9fb8d8', OGRE: '#c88a4e', GARGOYLE: '#9aa0b0', LICH: '#8e8ec8', DRAGON: '#e05a4a',
+};
+
+function drawSprite(type, x, y, w, h) {
+  const ctx = VIEW.ctx;
+  const rows = SPRITES[type];
+  if (!rows) return;
+  ctx.fillStyle = SPRITE_COLORS[type] || '#fff';
+  const px = w / 16, py = h / 16;
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    for (let c = 0; c < row.length; c++) {
+      const ch = row[c];
+      if (ch !== ' ' && ch !== '.') ctx.fillRect(x + c * px, y + r * py, Math.ceil(px), Math.ceil(py));
+    }
+  }
+}
+function drawAutomap() {
+  const ctx = VIEW.ctx;
+  const w = VIEW.w, h = VIEW.h;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+  const maze = G.maze; if (!maze) return;
+  const n = maze.size;
+  const cell = Math.min((w - 20) / n, (h - 20) / n);
+  const ox = (w - cell * n) / 2, oy = (h - cell * n) / 2;
+  for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) {
+    const px = ox + x * cell, py = oy + y * cell;
+    const walls = maze.walls[x][y];
+    ctx.fillStyle = '#05130a'; ctx.fillRect(px, py, cell, cell);
+    ctx.strokeStyle = '#9fe0a0'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (walls.n) { ctx.moveTo(px, py); ctx.lineTo(px + cell, py); }
+    if (walls.s) { ctx.moveTo(px, py + cell); ctx.lineTo(px + cell, py + cell); }
+    if (walls.w) { ctx.moveTo(px, py); ctx.lineTo(px, py + cell); }
+    if (walls.e) { ctx.moveTo(px + cell, py); ctx.lineTo(px + cell, py + cell); }
+    ctx.stroke();
+    for (const side of ['n', 'e', 's', 'w']) {
+      const d = doorAt(maze, x, y, side);
+      if (d) {
+        ctx.strokeStyle = d.open ? '#557755' : '#ffcc66'; ctx.lineWidth = 2;
+        const mid = cell / 2;
+        if (side === 'n') { ctx.beginPath(); ctx.moveTo(px + mid - 4, py); ctx.lineTo(px + mid + 4, py); ctx.stroke(); }
+        if (side === 's') { ctx.beginPath(); ctx.moveTo(px + mid - 4, py + cell); ctx.lineTo(px + mid + 4, py + cell); ctx.stroke(); }
+        if (side === 'w') { ctx.beginPath(); ctx.moveTo(px, py + mid - 4); ctx.lineTo(px, py + mid + 4); ctx.stroke(); }
+        if (side === 'e') { ctx.beginPath(); ctx.moveTo(px + cell, py + mid - 4); ctx.lineTo(px + cell, py + mid + 4); ctx.stroke(); }
+      }
+    }
+    if (maze.stairsDown && maze.stairsDown.x === x && maze.stairsDown.y === y) { ctx.fillStyle = '#8df08d'; ctx.font = '10px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.fillText('D', px + cell/2, py + cell/2 + 3); }
+    if (maze.stairsUp && maze.stairsUp.x === x && maze.stairsUp.y === y) { ctx.fillStyle = '#88ffaa'; ctx.font = '10px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.fillText('U', px + cell/2, py + cell/2 + 3); }
+    const mk = x + ',' + y;
+    if (maze.monsters && maze.monsters[mk]) { ctx.fillStyle = '#ff5544'; ctx.font = 'bold 12px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.fillText('!', px + cell/2, py + cell/2 + 4); }
+  }
+  const p = maze.player;
+  const px = ox + p.x * cell + cell / 2, py = oy + p.y * cell + cell / 2;
+  ctx.fillStyle = '#ffcc66';
+  ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+}
+function drawView() {
+  if (!VIEW.ctx) initView();
+  if (G.automap && G.maze) drawAutomap(); else drawWireframe(G.maze);
+}
+function renderAll() { renderChrome(); drawView(); }
+
+/* Monsters & spells */
+const MONSTERS = {
+  KOBOLD: { level: 1, hp: 4, ac: 10, dmg: [2, 4], xp: 10, gold: 2, sprite: 'KOBOLD' },
+  GIANT_RAT: { level: 1, hp: 3, ac: 11, dmg: [1, 4], xp: 8, gold: 1, sprite: 'GIANT_RAT' },
+  ORC: { level: 2, hp: 6, ac: 9, dmg: [2, 6], xp: 20, gold: 5, sprite: 'ORC' },
+  SKELETON: { level: 2, hp: 5, ac: 10, dmg: [1, 6], xp: 18, gold: 4, sprite: 'SKELETON' },
+  ZOMBIE: { level: 2, hp: 6, ac: 10, dmg: [1, 6], xp: 18, gold: 4, sprite: 'ZOMBIE' },
+  GOBLIN: { level: 2, hp: 5, ac: 9, dmg: [1, 6], xp: 20, gold: 5, sprite: 'GOBLIN' },
+  SLIME: { level: 2, hp: 8, ac: 11, dmg: [1, 4], xp: 15, gold: 3, sprite: 'SLIME' },
+  GIANT_SPIDER: { level: 3, hp: 6, ac: 10, dmg: [1, 6], xp: 30, gold: 6, sprite: 'GIANT_SPIDER', poison: true },
+  WRAITH: { level: 4, hp: 10, ac: 9, dmg: [2, 6], xp: 40, gold: 8, sprite: 'WRAITH', drain: true },
+  OGRE: { level: 3, hp: 10, ac: 10, dmg: [2, 6], xp: 45, gold: 10, sprite: 'OGRE' },
+  GARGOYLE: { level: 4, hp: 9, ac: 10, dmg: [2, 4], xp: 45, gold: 9, sprite: 'GARGOYLE' },
+  LICH: { level: 6, hp: 16, ac: 9, dmg: [3, 6], xp: 90, gold: 25, sprite: 'LICH' },
+  DRAGON: { level: 8, hp: 24, ac: 8, dmg: [4, 6], xp: 150, gold: 60, sprite: 'DRAGON' },
+};
+const FLOOR_TABLES = {
+  1: ['KOBOLD', 'GIANT_RAT', 'ORC'],
+  2: ['ORC', 'SKELETON', 'ZOMBIE', 'GOBLIN', 'SLIME'],
+  3: ['ZOMBIE', 'GOBLIN', 'GIANT_SPIDER', 'OGRE', 'GARGOYLE'],
+  4: ['OGRE', 'GARGOYLE', 'WRAITH', 'LICH', 'DRAGON'],
+};
+function rollEncounter(floor) {
+  const table = FLOOR_TABLES[clamp(floor, 1, 4)];
+  const nGroups = 1 + (Math.random() < 0.5 ? 1 : 0) + (Math.random() < 0.2 ? 1 : 0);
+  const groups = [];
+  const used = new Set();
+  for (let i = 0; i < nGroups; i++) {
+    let type = table[Math.floor(Math.random() * table.length)];
+    if (used.has(type)) type = table[(table.indexOf(type) + 1) % table.length];
+    used.add(type);
+    const maxMonsters = 1 + Math.floor(floor * 0.9);
+    const count = 1 + Math.floor(Math.random() * maxMonsters);
+    groups.push({ type, count });
+  }
+  return groups;
+}
+function groupName(type, count) {
+  const plural = { KOBOLD: 'KOBOLDS', GIANT_RAT: 'GIANT RATS', ORC: 'ORCS', SKELETON: 'SKELETONS', ZOMBIE: 'ZOMBIES', GOBLIN: 'GOBLINS', SLIME: 'SLIMES', GIANT_SPIDER: 'GIANT SPIDERS', WRAITH: 'WRAITHS', OGRE: 'OGRES', GARGOYLE: 'GARGOYLES', LICH: 'LICHS', DRAGON: 'DRAGONS' }[type] || (type + 'S');
+  return count + ' ' + plural;
+}
+function describeGroups(groups) { return groups.map(g => groupName(g.type, g.count)).join(' AND '); }
+
+const SPELLS = {
+  HALITO: { name: 'HALITO', school: 'mage', level: 1, dmg: [1, 8], target: 'one', desc: '1d8 damage' },
+  KATINO: { name: 'KATINO', school: 'mage', level: 2, effect: 'sleep', target: 'group', desc: 'sleep a group' },
+  MAHALITO: { name: 'MAHALITO', school: 'mage', level: 4, dmg: [2, 8], target: 'group', desc: '2d8 fire' },
+  MOLITO: { name: 'MOLITO', school: 'mage', level: 5, dmg: [3, 8], target: 'group', desc: '3d8 damage' },
+  LAHALITO: { name: 'LAHALITO', school: 'mage', level: 6, dmg: [4, 8], target: 'group', desc: '4d8 damage' },
+  MORLIS: { name: 'MORLIS', school: 'mage', level: 7, dmg: [6, 8], target: 'group', desc: '6d8 damage' },
+  DIOS: { name: 'DIOS', school: 'priest', level: 1, heal: [1, 8], target: 'one', desc: 'heal 1d8' },
+  DIOS_PLUS: { name: 'DIOS+', school: 'priest', level: 2, heal: [2, 8], target: 'one', desc: 'heal 2d8' },
+  BADIOS: { name: 'BADIOS', school: 'priest', level: 3, dmg: [1, 6], target: 'group', desc: '1d6 damage' },
+  LATUMOFIS: { name: 'LATUMOFIS', school: 'priest', level: 4, effect: 'cure', target: 'one', desc: 'cure poison' },
+  MADIOS: { name: 'MADIOS', school: 'priest', level: 5, heal: [2, 8], target: 'group', desc: 'heal 2d8' },
+  LORTO: { name: 'LORTO', school: 'priest', level: 6, heal: [3, 8], target: 'group', desc: 'heal 3d8' },
+  MALOR: { name: 'MALOR', school: 'priest', level: 7, heal: [4, 8], target: 'group', desc: 'heal 4d8' },
+};
+function classSpells(cls) {
+  switch (cls) {
+    case 'MAGE': return ['HALITO', 'KATINO', 'MAHALITO', 'MOLITO', 'LAHALITO', 'MORLIS'];
+    case 'PRIEST': return ['DIOS', 'DIOS_PLUS', 'BADIOS', 'LATUMOFIS', 'MADIOS', 'LORTO', 'MALOR'];
+    case 'BISHOP': return ['HALITO', 'DIOS', 'KATINO', 'MAHALITO', 'MADIOS', 'MOLITO', 'LORTO', 'MALOR'];
+    case 'LORD': return ['HALITO', 'DIOS', 'MAHALITO'];
+    case 'SAMURAI': return ['HALITO'];
+    default: return [];
+  }
+}
+function spellPointsFor(c) {
+  const base = c.level;
+  if (c.cls === 'MAGE') return 2 * base + 2;
+  if (c.cls === 'PRIEST') return 2 * base + 2;
+  if (c.cls === 'BISHOP') return base + 1;
+  if (c.cls === 'LORD' || c.cls === 'SAMURAI') return c.level >= 3 ? 1 : 0;
+  return 0;
+}
+function spellsKnownAtLevel(cls, level) {
+  return classSpells(cls).filter(s => SPELLS[s].level <= level);
+}
+
+const WEAPONS = [
+  { id: 'dagger', name: 'Dagger', dmg: [1, 4], price: 15, bonus: 1 },
+  { id: 'short', name: 'Short Sword', dmg: [1, 6], price: 40, bonus: 2 },
+  { id: 'long', name: 'Long Sword', dmg: [1, 8], price: 80, bonus: 3 },
+  { id: 'mace', name: 'Mace', dmg: [1, 8], price: 75, bonus: 2 },
+  { id: 'staff', name: 'Staff', dmg: [1, 6], price: 100, bonus: 2 },
+  { id: 'flail', name: 'Flail', dmg: [1, 8], price: 90, bonus: 3 },
+];
+const ARMOR = [
+  { id: 'leather', name: 'Leather', ac: 3, price: 30, cls: ['FIGHTER', 'THIEF', 'NINJA', 'LORD'] },
+  { id: 'chain', name: 'Chain Mail', ac: 5, price: 80, cls: ['FIGHTER', 'LORD', 'SAMURAI'] },
+  { id: 'plate', name: 'Plate Mail', ac: 7, price: 160, cls: ['FIGHTER', 'LORD', 'SAMURAI'] },
+  { id: 'shield', name: 'Shield', ac: 2, price: 50, cls: ['FIGHTER', 'LORD', 'SAMURAI', 'THIEF'] },
+];
+const MISC = [
+  { id: 'potion', name: 'Potion of Healing', price: 40, desc: 'restores 1d6 HP' },
+  { id: 'ring', name: 'Ring of Might', price: 120, desc: '+2 STR' },
+];
+const RACES = ['Human', 'Elf', 'Dwarf', 'Gnome', 'Hobbit'];
+const ALIGNS = ['Good', 'Neutral', 'Evil'];
+const CLASSES = ['FIGHTER', 'MAGE', 'PRIEST', 'THIEF', 'BISHOP', 'SAMURAI', 'LORD', 'NINJA'];
+/* Minimum attribute per class, used both for eligibility and for telling the
+   player exactly what a class needs when they cannot qualify. */
+const CLASS_REQS = {
+  FIGHTER: { str: 11 },
+  MAGE:    { iq: 11 },
+  PRIEST:  { pie: 11 },
+  THIEF:   { agi: 11 },
+  BISHOP:  { iq: 11, pie: 11 },
+  SAMURAI: { str: 11, iq: 11, vit: 11 },
+  LORD:    { str: 11, pie: 11, vit: 11 },
+  NINJA:   { str: 15, iq: 15, pie: 15, vit: 15, agi: 15, luk: 15, con: 15 },
+};
+
+function classAvailable(cls, attrs) {
+  const req = CLASS_REQS[cls];
+  if (!req || !attrs) return false;
+  return Object.keys(req).every(k => (attrs[k] || 0) >= req[k]);
+}
+function classBonus(cls) {
+  switch (cls) {
+    case 'FIGHTER': return { wp: 2, ac: 0 };
+    case 'MAGE': return { wp: 1, ac: 0 };
+    case 'PRIEST': return { wp: 1, ac: 0 };
+    case 'THIEF': return { wp: 1, ac: 1 };
+    case 'BISHOP': return { wp: 1, ac: 0 };
+    case 'SAMURAI': return { wp: 3, ac: 1 };
+    case 'LORD': return { wp: 2, ac: 0 };
+    case 'NINJA': return { wp: 2, ac: 1 };
+  }
+  return { wp: 0, ac: 0 };
+}
+function weaponForClass(cls) {
+  switch (cls) {
+    case 'MAGE': return 'staff';
+    case 'PRIEST': return 'mace';
+    case 'BISHOP': return 'mace';
+    case 'THIEF': return 'dagger';
+    case 'NINJA': return 'dagger';
+    case 'SAMURAI': return 'long';
+    case 'LORD': return 'long';
+    default: return 'short';
+  }
+}
+
+
+/* ---------------- UI SHELL -------------------- */
+function showOverlay(html) {
+  overlayEl().innerHTML = html;
+  overlayEl().classList.add('show');
+  overlayEl().querySelectorAll('[data-action]').forEach(b => {
+    b.addEventListener('click', () => doKey(b.dataset.action));
+  });
+}
+function hideOverlay() {
+  overlayEl().classList.remove('show');
+  overlayEl().innerHTML = '';
+}
+
+function titleHtml() {
+  const hasSave = !!loadGame();
+  return '<h1>WIZARDRY</h1><h2>A TRIBUTE</h2>' +
+    '<p>THE FORGOTTEN MAZE AWAITS</p>' +
+    '<div class="press">PRESS N FOR NEW GAME</div>' +
+    '<div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center">' +
+      '<button class="btn" data-action="new">NEW GAME</button>' +
+      (hasSave ? '<button class="btn" data-action="continue">CONTINUE</button>' : '') +
+    '</div>' +
+    '<div class="credits">A WIZARDRY-STYLE TEXT ADVENTURE RECREATED IN A SINGLE HTML FILE.<br>CLICK OR PRESS KEYS TO ADVANCE.</div>';
+}
+
+function titleScreen() {
+  G.view = 'title';
+  hideOverlay();
+  showOverlay(titleHtml());
+  setPrompt('', '');
+  renderKeystrip([]);
+  G.handler = k => {
+    if (k === 'n' || k === 'new') { newGame(); }
+    else if (k === 'c' || k === 'continue') { continueGame(); }
+  };
+  renderAll();
+}
+
+/* ---------------- PARTY HELPERS -------------------- */
+function aliveParty() { return G.party.filter(c => c.status !== 'DEAD' && c.status !== 'ASHES' && c.hp > 0); }
+function livingParty() { return G.party.filter(c => c.status !== 'DEAD' && c.status !== 'ASHES' && c.status !== 'ASLEEP' && c.hp > 0); }
+function partyDead() { return G.party.every(c => c.status === 'DEAD' || c.status === 'ASHES' || c.hp <= 0); }
+function partyAC(c) { return typeof c.ac === 'number' ? c.ac : 9; }
+
+function setChar(name, race, align, cls, attrs) {
+  const c = freshChar(name, race, align, cls, attrs, 1);
+  c.maxHp = maxHpFor(c);
+  c.hp = c.maxHp;
+  c.maxSp = spellPointsFor(c);
+  c.sp = c.maxSp;
+  const wpwn = weaponForClass(cls);
+  const w = WEAPONS.find(w => w.id === wpwn);
+  if (w) c.weapon = w.id;
+  c.ac = 8 + (classBonus(cls).ac || 0);
+  c.spellsKnown = spellsKnownAtLevel(cls, 1);
+  return c;
+}
+
+function effectiveStr(c) { return c.stats.str + (c.misc && c.misc.includes('ring') ? 2 : 0); }
+function recomputeAC(c) {
+  const bonus = classBonus(c.cls).ac || 0;
+  const armor = ARMOR.find(a => a.id === c.armor);
+  const armorAc = armor ? armor.ac : 0;
+  c.ac = 8 + bonus + armorAc;
+}
+
+function recomputeMaxHp(c) {
+  c.maxHp = maxHpFor(c);
+}
+
+function levelUpCheck(c) {
+  let leveled = false;
+  let guard = 0;
+  while (c.xp >= xpForNext(c.level) && guard < 20) {
+    c.xp -= xpForNext(c.level);
+    c.level += 1;
+    const oldMax = c.maxHp;
+    c.maxHp = maxHpFor(c);
+    c.hp = Math.min(c.maxHp, c.hp + (c.maxHp - oldMax) + 2);
+    c.maxSp = spellPointsFor(c);
+    c.sp = c.maxSp;
+    c.spellsKnown = spellsKnownAtLevel(c.cls, c.level);
+    recomputeAC(c);
+    leveled = true;
+    guard++;
+  }
+  return leveled;
+}
+
+function xpGain(amount) {
+  for (const c of aliveParty()) {
+    if (c.status === 'DEAD' || c.status === 'ASHES') continue;
+    c.xp += amount;
+  }
+}
+
+function checkLevelUp() {
+  for (const c of aliveParty()) {
+    if (levelUpCheck(c)) msg(c.name + ' reached level ' + c.level + '!', 'good');
+  }
+}
+
+
+/* ---------------- TOWN VIEW -------------------- */
+function renderTown() {
+  G.view = 'town';
+  hideOverlay();
+  const dead = G.party.length && partyDead();
+  setPrompt('TOWN OF WIZARDRY', 'DAY ' + G.day + '  |  GOLD ' + fmtMoney(G.gold));
+  renderKeystrip([
+    { label: 'A Tavern', key: 'a' },
+    { label: 'I Inn', key: 'i' },
+    { label: 'B Boltac\'s', key: 'b' },
+    { label: 'T Temple', key: 't' },
+    { label: 'E Maze', key: 'e', disabled: G.party.length === 0 },
+    { label: 'S Save', key: 's' },
+    { label: 'H Help', key: 'h' },
+    { label: 'M Mute', key: 'm' },
+  ]);
+  G.handler = k => {
+    switch (k) {
+      case 'a': renderTavern(); break;
+      case 'i': renderInn(); break;
+      case 'b': renderBoltacs(); break;
+      case 't': renderTemple(); break;
+      case 'e': enterMaze(); break;
+      case 's': if (saveGame()) msg('Game saved.', 'good'); else msg('Save failed.', 'bad'); renderAll(); break;
+      case 'h': showHelp(); break;
+      case 'm': G.muted = !G.muted; renderAll(); break;
+    }
+  };
+  if (dead) msg('Your party lies dead. Visit the Temple to resurrect.', 'bad');
+  renderAll();
+}
+
+function showHelp() {
+  showOverlay('<h2>HELP</h2><div class="help-block">' +
+    '<b>(A)</b> Tavern &mdash; create characters &nbsp; <b>(I)</b> Inn &mdash; rest &nbsp; <b>(B)</b> Boltac\'s &mdash; buy/sell &nbsp; <b>(T)</b> Temple &mdash; heal/resurrect &nbsp; <b>(E)</b> Enter the maze &nbsp; <b>(S)</b> Save &nbsp; <b>(H)</b> Help<br><br>' +
+    'In the maze: <b>F</b>orward <b>L</b>eft <b>R</b>ight <b>B</b>ack &nbsp; <b>K</b>ick door <b>O</b>pen door &nbsp; <b>C</b>amp &nbsp; <b>S</b>tairs &nbsp; <b>E</b>xit to town &nbsp; <b>Q</b>uiet quit &nbsp; <b>M</b> automap<br><br>' +
+    'In combat: <b>F</b>ight <b>C</b>ast <b>R</b>un <b>U</b>se misc <b>P</b>ass.<br><br>' +
+    'Death &mdash; the Temple may resurrect you. Failure turns you to ashes.' +
+    '</div><button class="btn" data-action="close">CLOSE</button>');
+  G.handler = k => {
+    if (k === 'close' || k === 'h' || k === 'escape' || k === 'enter') hideOverlay();
+    else if (k === 's' && G.view === 'town') { if (saveGame()) msg('Game saved.', 'good'); renderAll(); }
+  };
+}
+
+function enterMaze() {
+  if (G.party.length === 0) { msg('Create a party first (A).', 'warn'); return; }
+  hideOverlay();
+  if (!G.maze) G.maze = genMaze(G.floor);
+  G.view = 'maze';
+  setPrompt('THE MAZE', 'FLOOR ' + G.floor);
+  renderMaze();
+}
+
+
+/* ---------------- TAVERN / CHARGEN -------------------- */
+function renderTavern() {
+  G.view = 'tavern';
+  hideOverlay();
+  setPrompt('TAVERN', 'CREATE CHARACTERS');
+  renderKeystrip([
+    { label: 'N New', key: 'n' },
+    { label: 'V Roster', key: 'v' },
+    { label: 'D Delete', key: 'd', disabled: G.party.length === 0 },
+    { label: 'Close', key: 'escape' },
+  ]);
+  G.handler = k => {
+    switch (k) {
+      case 'n': startChargen(); break;
+      case 'v': showRoster(); break;
+      case 'd': showDeletePrompt(); break;
+      case 'escape': renderTown(); break;
+    }
+  };
+  renderAll();
+}
+
+function showRoster() {
+  const rows = G.party.map((c, i) =>
+    '<div style="display:flex; justify-content:space-between; padding:4px 6px; border-bottom:1px dotted #222">' +
+    '<span>' + escapeHtml(c.name) + ' (' + escapeHtml(c.cls) + ')</span>' +
+    '<button class="btn" style="padding:2px 8px; font-size:11px" data-action="detail:' + i + '">DETAIL</button></div>').join('');
+  showOverlay('<h2>ROSTER</h2><div style="max-height:300px; overflow:auto; min-width:340px">' + rows + '</div>' +
+    '<button class="btn" data-action="close">CLOSE</button>');
+  G.handler = k => {
+    const m = /^detail:(\d+)$/.exec(k);
+    if (m) { showCharDetail(parseInt(m[1], 10)); return; }
+    if (k === 'close' || k === 'escape' || k === 'v') renderTavern();
+  };
+}
+
+function showCharDetail(idx) {
+  const c = G.party[idx]; if (!c) return;
+  const a = c.stats;
+  showOverlay('<h2>' + escapeHtml(c.name) + '</h2><div class="help-block" style="max-width:420px">' +
+    '<div class="statline"><span>CLASS <b>' + escapeHtml(c.cls) + '</b></span><span>LEVEL <b>' + c.level + '</b></span><span>RACE <b>' + escapeHtml(c.race) + '</b></span></div>' +
+    '<div class="statline" style="margin-top:8px"><span>HP <b>' + c.hp + '/' + c.maxHp + '</b></span><span>SP <b>' + c.sp + '/' + c.maxSp + '</b></span><span>AC <b>' + c.ac + '</b></span></div>' +
+    '<div class="statline" style="margin-top:8px"><span>STR <b>' + a.str + '</b></span><span>IQ <b>' + a.iq + '</b></span><span>PIE <b>' + a.pie + '</b></span></div>' +
+    '<div class="statline"><span>VIT <b>' + a.vit + '</b></span><span>AGI <b>' + a.agi + '</b></span><span>LUK <b>' + a.luk + '</b></span><span>CON <b>' + a.con + '</b></span></div>' +
+    '<div style="margin-top:8px; text-align:center; color:#aaa">WEAPON: <b>' + escapeHtml(c.weapon || 'none') + '</b> &nbsp; ARMOR: <b>' + escapeHtml(c.armor || 'none') + '</b> &nbsp; STATUS: <b>' + c.status + '</b></div>' +
+    '<div style="margin-top:6px; text-align:center; color:#aaa">SPELLS: <b>' + escapeHtml(c.spellsKnown.join(', ') || 'none') + '</b></div>' +
+    '</div><button class="btn" data-action="roster">ROSTER</button>');
+  G.handler = k => {
+    if (k === 'roster' || k === 'escape') showRoster();
+    if (k === 'close' || k === 'c') renderTavern();
+  };
+}
+
+function showDeletePrompt() {
+  const rows = G.party.map((c, i) =>
+    '<div style="display:flex; justify-content:space-between; padding:4px 6px; border-bottom:1px dotted #222">' +
+    '<span>' + escapeHtml(c.name) + ' (' + escapeHtml(c.cls) + ')</span>' +
+    '<button class="btn" style="padding:2px 8px; font-size:11px; color:#ff7a6a; border-color:#7a3a3a" data-action="del:' + i + '">DELETE</button></div>').join('');
+  showOverlay('<h2>DELETE CHARACTER</h2><div style="max-height:300px; overflow:auto; min-width:340px">' + rows + '</div>' +
+    '<button class="btn" data-action="cancel">CANCEL</button>');
+  G.handler = k => {
+    const m = /^del:(\d+)$/.exec(k);
+    if (m) { deleteCharacter(parseInt(m[1], 10)); return; }
+    if (k === 'cancel' || k === 'escape' || k === 'd') renderTavern();
+  };
+}
+
+function deleteCharacter(idx) {
+  const c = G.party[idx]; if (!c) return;
+  G.party.splice(idx, 1);
+  msg(c.name + ' was removed from the party.', 'warn');
+  renderTavern();
+}
+
+/* ---------------- chargen wizard ---------------- */
+function startChargen() {
+  if (G.party.length >= 6) { msg('Party is full (max 6).', 'warn'); renderTavern(); return; }
+  G.chargen = { step: 'race', race: null, align: null, cls: null, attrs: null, rerolls: 2 };
+  showChargenStep();
+}
+
+function showChargenStep() {
+  const cg = G.chargen;
+  let html = '';
+  if (cg.step === 'race') {
+    html = '<h2>STEP 1: RACE</h2><div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px">' +
+      RACES.map((r, i) => '<span class="class-pill" data-action="race:' + r + '">' + (i + 1) + ' ' + r.toUpperCase() + '</span>').join('') + '</div>';
+  } else if (cg.step === 'align') {
+    html = '<h2>STEP 2: ALIGNMENT</h2><div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px">' +
+      ALIGNS.map((a, i) => '<span class="class-pill" data-action="align:' + a + '">' + (i + 1) + ' ' + a.toUpperCase() + '</span>').join('') + '</div>';
+  } else if (cg.step === 'class') {
+    // Roll now so class choice is made against real stats, and show which
+    // classes actually qualify. Picking an ineligible class is what used to
+    // bounce the player back here in an endless loop.
+    if (!cg.attrs) cg.attrs = rollAttrs();
+    const a = cg.attrs;
+    const pills = CLASSES.map((cls, i) => {
+      const ok = classAvailable(cls, a);
+      return '<span class="class-pill' + (ok ? '' : ' disabled') + '" data-action="class:' + cls + '"' +
+        (ok ? '' : ' title="attributes too low"') + '>' + (i + 1) + ' ' + cls + (ok ? '' : ' ✕') + '</span>';
+    }).join('');
+    html = '<h2>STEP 3: CLASS</h2>' +
+      '<div class="statline" style="font-size:11px; color:#9a9a9a; margin-bottom:2px">' +
+        'STR <b>' + a.str + '</b> &nbsp; IQ <b>' + a.iq + '</b> &nbsp; PIE <b>' + a.pie + '</b> &nbsp; ' +
+        'VIT <b>' + a.vit + '</b> &nbsp; AGI <b>' + a.agi + '</b> &nbsp; LUK <b>' + a.luk + '</b> &nbsp; CON <b>' + a.con + '</b>' +
+      '</div>' +
+      '<div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px">' + pills + '</div>' +
+      '<div style="font-size:11px; color:#777; letter-spacing:1px; margin-top:6px">✕ = attributes too low. ROLL STATS to try again.</div>' +
+      '<button class="btn" data-action="reroll-stats">ROLL STATS</button>';
+  } else if (cg.step === 'roll') {
+    if (!cg.attrs) { cg.attrs = rollAttrs(); }
+    const a = cg.attrs;
+    const ok = classAvailable(cg.cls, a);
+    const short = shortfall(cg.cls, a);
+    // The verdict must be on THIS screen. Writing it to the message log is
+    // invisible behind the overlay and makes a failed ACCEPT look like a hang.
+    const verdict = ok
+      ? '<div class="verdict ok">' + cg.cls + ' — QUALIFIES</div>' +
+        '<div class="verdict-hint">Press ENTER or click ACCEPT to continue.</div>'
+      : '<div class="verdict bad">' + cg.cls + ' NEEDS ' + short.toUpperCase().replace(/,/g, ' &amp; ') + '</div>' +
+        '<div class="verdict-hint">Reroll for better stats, or go BACK and pick another class.</div>';
+    html = '<h2>STEP 4: ATTRIBUTES</h2>' +
+      '<div class="statline" style="flex-direction:column; gap:6px">' +
+      '<div>STR <b>' + a.str + '</b> &nbsp; IQ <b>' + a.iq + '</b> &nbsp; PIE <b>' + a.pie + '</b> &nbsp; VIT <b>' + a.vit + '</b></div>' +
+      '<div>AGI <b>' + a.agi + '</b> &nbsp; LUK <b>' + a.luk + '</b> &nbsp; CON <b>' + a.con + '</b> &nbsp; &nbsp;</div>' +
+      '</div>' + verdict +
+      '<button class="btn" data-action="reroll">REROLL (' + cg.rerolls + ' LEFT)</button>' +
+      '<button class="btn' + (ok ? '' : ' dim') + '" data-action="accept">ACCEPT</button>' +
+      '<button class="btn" data-action="back-class">BACK</button>' +
+      '<div style="font-size:11px; color:#888; letter-spacing:1px; margin-top:6px">[R]EROLL &nbsp; [ENTER] ACCEPT &nbsp; [B]ACK</div>';
+  } else if (cg.step === 'name') {
+    html = '<h2>NAME YOUR CHARACTER</h2><input id="name-input" maxlength="14" placeholder="NAME" style="background:#111; color:#ffe08a; border:1px solid #555; padding:10px; font-size:16px; letter-spacing:2px; text-align:center; width:260px">' +
+      '<div class="press">PRESS ENTER</div>';
+  }
+  showOverlay(html);
+  if (cg.step === 'name') {
+    const inp = $('name-input');
+    if (inp) { inp.focus(); }
+  }
+  G.handler = k => {
+    if (k === 'escape' && cg.step !== 'name') { renderTavern(); return; }
+    // Number keys pick the matching option on race / alignment / class steps
+    if (/^[1-9]$/.test(k)) {
+      const idx = +k - 1;
+      if (cg.step === 'race' && RACES[idx]) { cg.race = RACES[idx]; cg.step = 'align'; showChargenStep(); return; }
+      if (cg.step === 'align' && ALIGNS[idx]) { cg.align = ALIGNS[idx]; cg.step = 'class'; showChargenStep(); return; }
+      if (cg.step === 'class' && CLASSES[idx]) { pickClass(CLASSES[idx]); return; }
+    }
+    if (cg.step === 'roll') {
+      if (k === 'r' || k === 'reroll') { doRoll(); return; }
+      if (k === 'enter' || k === 'accept') { acceptChargen(); return; }
+      if (k === 'back-class' || k === 'back' || k === 'b') { cg.step = 'class'; showChargenStep(); return; }
+    }
+    if (cg.step === 'race' && /^race:/.test(k)) { cg.race = k.split(':')[1]; cg.step = 'align'; showChargenStep(); return; }
+    if (cg.step === 'align' && /^align:/.test(k)) { cg.align = k.split(':')[1]; cg.step = 'class'; showChargenStep(); return; }
+    if (cg.step === 'class' && /^class:/.test(k)) { pickClass(k.split(':')[1]); return; }
+    if (k === 'reroll-stats') { doRoll(); return; }
+    if (cg.step === 'name') {
+      if (k === 'enter') {
+        const v = ($('name-input') ? $('name-input').value : '').trim();
+        if (!v) return;
+        finalizeChargen(v);
+      }
+    }
+  };
+  renderAll();
+}
+
+/* Pick a class, refusing ineligible ones with a concrete reason. */
+function pickClass(cls) {
+  const cg = G.chargen;
+  if (!classAvailable(cls, cg.attrs)) {
+    msg(cls + ' unavailable: needs ' + shortfall(cls, cg.attrs) + '.', 'bad');
+    showChargenStep();
+    return;
+  }
+  cg.cls = cls;
+  cg.step = 'roll';
+  showChargenStep();
+}
+
+/* Re-roll stats. Free the first time on each step; if the player burns
+   through them, replenish rather than stranding them on a dead screen. */
+function doRoll() {
+  const cg = G.chargen;
+  if (cg.rerolls > 0) {
+    cg.attrs = rollAttrs();
+    cg.rerolls--;
+  } else {
+    cg.attrs = rollAttrs();
+    cg.rerolls = 2;
+    msg('Rerolls replenished.', 'warn');
+  }
+  showChargenStep();
+}
+
+function rollAttrs() {
+  return {
+    str: roll3d6(), iq: roll3d6(), pie: roll3d6(), vit: roll3d6(),
+    agi: roll3d6(), luk: roll3d6(), con: roll3d6(),
+  };
+}
+
+/* Human-readable shortfall, e.g. "STR 9/11, VIT 10/11". */
+function shortfall(cls, attrs) {
+  const need = CLASS_REQS[cls] || {};
+  return Object.keys(need)
+    .filter(k => (attrs[k] || 0) < need[k])
+    .map(k => k.toUpperCase() + ' ' + (attrs[k] || 0) + '/' + need[k])
+    .join(', ');
+}
+
+function acceptChargen() {
+  const cg = G.chargen;
+  if (!classAvailable(cg.cls, cg.attrs)) {
+    // Re-render so the inline verdict is unmistakable (and flash it), rather
+    // than silently doing nothing while the screen looks frozen.
+    showChargenStep();
+    flashVerdict();
+    return;
+  }
+  cg.step = 'name'; showChargenStep();
+}
+
+/* Briefly pulse the red verdict line so a repeated ACCEPT is visibly refused. */
+function flashVerdict() {
+  const el = document.querySelector('#overlay .verdict.bad');
+  if (!el) return;
+  el.classList.remove('flash');
+  void el.offsetWidth;   // restart the animation
+  el.classList.add('flash');
+}
+
+function finalizeChargen(name) {
+  const cg = G.chargen;
+  const c = setChar(name.toUpperCase(), cg.race, cg.align, cg.cls, cg.attrs);
+  G.party.push(c);
+  msg(c.name + ' the ' + c.cls.toLowerCase() + ' joins the party!', 'good');
+  G.chargen = null;
+  renderTavern();
+}
+
+
+/* ---------------- INN / SHOPS / TEMPLE -------------------- */
+function renderInn() {
+  G.view = 'inn';
+  hideOverlay();
+  setPrompt('INN', 'DAY ' + G.day);
+  renderKeystrip([
+    { label: 'R Rest', key: 'r' },
+    { label: 'Close', key: 'escape' },
+  ]);
+  G.handler = k => {
+    if (k === 'r') doInnRest();
+    else if (k === 'escape') renderTown();
+  };
+  renderAll();
+}
+
+function doInnRest() {
+  const alive = G.party.filter(c => c.status !== 'DEAD' && c.status !== 'ASHES');
+  if (!alive.length) { msg('No one to rest.', 'bad'); return; }
+  const cost = alive.reduce((s, c) => s + c.level * 10, 0);
+  if (G.gold < cost) { msg('Not enough gold. Need ' + cost + ' GP.', 'bad'); return; }
+  G.gold -= cost;
+  G.day++;
+  for (const c of alive) {
+    if (c.status === 'ASLEEP' || c.status === 'POISONED') c.status = 'OK';
+    c.hp = c.maxHp;
+    c.sp = c.maxSp;
+  }
+  checkLevelUp();
+  sfxHeal();
+  msg('The party rests. Day ' + G.day + ' begins. (-' + cost + ' GP)', 'good');
+  renderInn();
+}
+
+/* ---------------- BOLTAC'S -------------------- */
+function renderBoltacs() {
+  G.view = 'boltacs';
+  if (!G.shop) G.shop = { tab: 'weapons', charIdx: 0 };
+  hideOverlay();
+  setPrompt("BOLTAC'S", 'ITEM SELLER');
+  renderKeystrip([
+    { label: 'W Weapons', key: 'w' },
+    { label: 'A Armor', key: 'a' },
+    { label: 'M Misc', key: 'm' },
+    { label: 'C Char', key: 'c' },
+    { label: 'Close', key: 'escape' },
+  ]);
+  G.handler = k => {
+    const s = G.shop;
+    if (k === 'w') s.tab = 'weapons';
+    else if (k === 'a') s.tab = 'armor';
+    else if (k === 'm') s.tab = 'misc';
+    else if (k === 'c') { s.charIdx = (s.charIdx + 1) % Math.max(1, G.party.length); }
+    else if (k === 'escape') { hideOverlay(); renderTown(); return; }
+    else if (k === 'close' || k === 'back') { hideOverlay(); renderTown(); return; }
+    else if (k.startsWith('buy:')) { buyItem(k.slice(4)); return; }
+    else if (k.startsWith('sell:')) { sellItem(k.slice(5)); return; }
+    showBoltacsOverlay();
+  };
+  showBoltacsOverlay();
+  renderAll();
+}
+
+function shopChar() {
+  const s = G.shop;
+  if (G.party.length === 0) return null;
+  s.charIdx = s.charIdx % G.party.length;
+  return G.party[s.charIdx];
+}
+
+function showBoltacsOverlay() {
+  const s = G.shop;
+  const c = shopChar();
+  const items = s.tab === 'weapons' ? WEAPONS : s.tab === 'armor' ? ARMOR : MISC;
+  let rows;
+  if (c) {
+    rows = items.map(it => {
+      if (s.tab === 'misc') {
+        const owned = (c.misc || []).filter(x => x === it.id).length;
+        return '<div style="display:flex; justify-content:space-between; padding:4px 6px; border-bottom:1px dotted #222">' +
+          '<span>' + escapeHtml(it.name) + ' <span style="color:#777">(' + owned + ' held)</span></span>' +
+          '<span class="statline" style="display:flex; gap:4px; font-size:12px"><b>' + it.price + ' GP</b>' +
+          '<button class="btn" data-action="buy:' + it.id + '">BUY</button>' +
+          (owned ? '<button class="btn" data-action="sell:' + it.id + '">SELL</button>' : '') + '</span></div>';
+      }
+      const owned = (s.tab === 'weapons' ? c.weapon : c.armor) === it.id;
+      const clsOk = !it.cls || it.cls.includes(c.cls);
+      const buyBtn = clsOk
+        ? '<button class="btn" data-action="buy:' + it.id + '">BUY</button>'
+        : '<button class="btn" data-action="buy:' + it.id + '" disabled style="opacity:0.35; cursor:not-allowed" title="Not for ' + c.cls + '">NO</button>';
+      return '<div style="display:flex; justify-content:space-between; padding:4px 6px; border-bottom:1px dotted #222">' +
+        '<span>' + escapeHtml(it.name) + ' <span style="color:#777">' + (s.tab === 'weapons' ? 'dmg ' + it.dmg.join('-') : 'AC +' + it.ac) + (clsOk ? '' : ' (' + it.cls.join('/') + ')') + '</span></span>' +
+        '<span class="statline" style="display:flex; gap:4px; font-size:12px"><b>' + it.price + ' GP</b>' +
+        buyBtn +
+        (owned ? '<button class="btn" data-action="sell:' + it.id + '">SELL</button>' : '') + '</span></div>';
+    }).join('');
+  } else {
+    rows = '<div class="dim">NO PARTY — CREATE CHARACTERS FIRST</div>';
+  }
+  showOverlay('<h2>BOLTAC\'S &mdash; ' + (s.tab === 'weapons' ? 'WEAPONS' : s.tab === 'armor' ? 'ARMOR' : 'MISC') + '</h2>' +
+    '<div class="statline"><span>BUYER: <b>' + (c ? escapeHtml(c.name) + ' (' + c.cls + ')' : '—') + '</b></span><span>GOLD: <b>' + fmtMoney(G.gold) + '</b></span></div>' +
+    '<div style="max-height:280px; overflow:auto; min-width:380px; text-align:left">' + rows + '</div>' +
+    '<button class="btn" data-action="back">CLOSE</button>');
+  G.handler = k => {
+    if (k === 'back' || k === 'close' || k === 'escape') { hideOverlay(); renderTown(); return; }
+    if (k === 'c') { G.shop.charIdx = (G.shop.charIdx + 1) % Math.max(1, G.party.length); showBoltacsOverlay(); return; }
+    if (k.startsWith('buy:')) { buyItem(k.slice(4)); return; }
+    if (k.startsWith('sell:')) { sellItem(k.slice(5)); return; }
+    // tab keys also work from overlay
+    if (k === 'w' || k === 'a' || k === 'm') {
+      G.shop.tab = k === 'w' ? 'weapons' : k === 'a' ? 'armor' : 'misc';
+      showBoltacsOverlay();
+    }
+  };
+}
+
+function buyItem(id) {
+  const s = G.shop;
+  const c = shopChar();
+  if (!c) return;
+  const items = s.tab === 'weapons' ? WEAPONS : s.tab === 'armor' ? ARMOR : MISC;
+  const it = items.find(i => i.id === id);
+  if (!it) return;
+  if (G.gold < it.price) { msg('Not enough gold.', 'bad'); showBoltacsOverlay(); return; }
+  G.gold -= it.price;
+  if (s.tab === 'misc') {
+    c.misc = c.misc || [];
+    if (it.id === 'ring' && c.misc.includes('ring')) {
+      G.gold += it.price; msg('Already holding that ring.', 'warn'); showBoltacsOverlay(); return;
+    }
+    c.misc.push(it.id);
+    msg(c.name + ' buys ' + it.name + '.', 'good');
+  } else if (s.tab === 'weapons') {
+    if (c.weapon && c.weapon !== it.id) {
+      const old = WEAPONS.find(w => w.id === c.weapon);
+      if (old) { G.gold += Math.floor(old.price / 2); msg('Sold ' + old.name + ' (' + Math.floor(old.price / 2) + ' GP).', 'dim'); }
+    }
+    c.weapon = it.id;
+    msg(c.name + ' equips ' + it.name + '.', 'good');
+  } else {
+    if (c.armor && c.armor !== it.id) {
+      const old = ARMOR.find(a => a.id === c.armor);
+      if (old) { G.gold += Math.floor(old.price / 2); msg('Sold ' + old.name + ' (' + Math.floor(old.price / 2) + ' GP).', 'dim'); }
+    }
+    c.armor = it.id; recomputeAC(c);
+    msg(c.name + ' equips ' + it.name + '.', 'good');
+  }
+  showBoltacsOverlay();
+  renderAll();
+}
+
+function sellItem(id) {
+  const s = G.shop;
+  const c = shopChar();
+  if (!c) return;
+  if (s.tab === 'misc') {
+    const idx = (c.misc || []).indexOf(id);
+    if (idx === -1) return;
+    const it = MISC.find(i => i.id === id);
+    c.misc.splice(idx, 1);
+    G.gold += Math.floor(it.price / 2);
+    msg('Sold ' + it.name + ' for ' + Math.floor(it.price / 2) + ' GP.', 'good');
+  } else if (s.tab === 'weapons') {
+    if (c.weapon !== id) return;
+    const it = WEAPONS.find(w => w.id === id);
+    c.weapon = null;
+    G.gold += Math.floor(it.price / 2);
+    msg('Sold ' + it.name + ' for ' + Math.floor(it.price / 2) + ' GP.', 'good');
+  } else {
+    if (c.armor !== id) return;
+    const it = ARMOR.find(a => a.id === id);
+    c.armor = null; recomputeAC(c);
+    G.gold += Math.floor(it.price / 2);
+    msg('Sold ' + it.name + ' for ' + Math.floor(it.price / 2) + ' GP.', 'good');
+  }
+  showBoltacsOverlay();
+  renderAll();
+}
+
+/* ---------------- TEMPLE -------------------- */
+function renderTemple() {
+  G.view = 'temple';
+  hideOverlay();
+  setPrompt('TEMPLE', 'RESTORE THE SOUL');
+  renderKeystrip([
+    { label: 'Close', key: 'escape' },
+  ]);
+  G.handler = k => {
+    if (k === 'escape' || k === 'close') renderTown();
+    else if (k.startsWith('heal:')) doTempleHeal(parseInt(k.slice(5), 10));
+    else if (k.startsWith('resurrect:')) doTempleResurrect(parseInt(k.slice(10), 10));
+  };
+  showTempleOverlay();
+  renderAll();
+}
+
+function showTempleOverlay() {
+  const rows = G.party.map((c, i) => {
+    const healable = c.status !== 'DEAD' && c.status !== 'ASHES' && (c.hp < c.maxHp || c.status === 'POISONED' || c.status === 'ASLEEP');
+    const dead = c.status === 'DEAD';
+    return '<div style="display:flex; justify-content:space-between; align-items:center; padding:6px; border-bottom:1px dotted #222">' +
+      '<span>' + escapeHtml(c.name) + ' <span style="color:#777">' + c.cls + ' Lv' + c.level + '</span> <span class="' + (c.status === 'OK' ? 'status-ok' : c.status === 'DEAD' ? 'status-dead' : 'status-asleep') + '">' + c.status + '</span></span>' +
+      '<span style="display:flex; gap:4px; font-size:12px">' +
+      (healable ? '<button class="btn" data-action="heal:' + i + '">HEAL (' + (5 * c.level) + ' GP)</button>' : '') +
+      (dead ? '<button class="btn" style="color:#ffd66a; border-color:#7a6a3a" data-action="resurrect:' + i + '">RESURRECT (' + (25 * c.level) + ' GP)</button>' : '') +
+      (c.status === 'ASHES' ? '<span style="color:#ff6a6a; font-size:11px; padding:4px">ASHES</span>' : '') +
+      '</span></div>';
+  }).join('');
+  showOverlay('<h2>TEMPLE</h2>' +
+    '<div style="max-height:300px; overflow:auto; min-width:420px; text-align:left">' + (rows || '<div class="dim">NO PARTY</div>') + '</div>' +
+    '<button class="btn" data-action="close">CLOSE</button>');
+  G.handler = k => {
+    if (k === 'close' || k === 'escape') { renderTown(); return; }
+    if (k.startsWith('heal:')) { doTempleHeal(parseInt(k.slice(5), 10)); return; }
+    if (k.startsWith('resurrect:')) { doTempleResurrect(parseInt(k.slice(10), 10)); return; }
+  };
+}
+
+function doTempleHeal(i) {
+  const c = G.party[i]; if (!c) return;
+  if (c.status === 'DEAD' || c.status === 'ASHES') return;
+  const cost = 5 * c.level;
+  if (G.gold < cost) { msg('Not enough gold.', 'bad'); showTempleOverlay(); return; }
+  G.gold -= cost;
+  const wasPoison = c.status === 'POISONED';
+  c.status = 'OK';
+  c.hp = c.maxHp;
+  sfxHeal();
+  msg(c.name + ' is healed. (-' + cost + ' GP)', 'good');
+  showTempleOverlay(); renderAll();
+}
+
+function doTempleResurrect(i) {
+  const c = G.party[i]; if (!c) return;
+  if (c.status !== 'DEAD') return;
+  const cost = 25 * c.level;
+  if (G.gold < cost) { msg('Not enough gold.', 'bad'); showTempleOverlay(); return; }
+  G.gold -= cost;
+  if (Math.random() < 0.5) {
+    c.status = 'OK';
+    c.hp = Math.max(1, Math.floor(c.maxHp / 2));
+    msg(c.name + ' is resurrected! (-' + cost + ' GP)', 'good');
+    sfxHeal();
+  } else {
+    c.status = 'ASHES';
+    c.hp = 0;
+    msg('The ritual fails. ' + c.name + ' is turned to ashes... (-' + cost + ' GP)', 'bad');
+    sfxBad();
+  }
+  showTempleOverlay(); renderAll();
+}
+
+
+/* ---------------- MAZE VIEW -------------------- */
+function renderMaze() {
+  G.view = 'maze';
+  hideOverlay();
+  const m = G.maze;
+  setPrompt('THE MAZE', 'FLOOR ' + G.floor + '  |  CELL ' + m.player.x + ',' + m.player.y + '  |  GOLD ' + fmtMoney(G.gold));
+  renderKeystrip([
+    { label: 'F Forward', key: 'f' },
+    { label: 'L Left', key: 'l' },
+    { label: 'R Right', key: 'r' },
+    { label: 'B Back', key: 'b' },
+    { label: 'K Kick', key: 'k' },
+    { label: 'O Door', key: 'o' },
+    { label: 'C Camp', key: 'c' },
+    { label: 'S Stairs', key: 's' },
+    { label: 'E Exit', key: 'e' },
+    { label: 'Q Quit', key: 'q' },
+    { label: 'M Automap', key: 'm' },
+  ]);
+  G.handler = k => mazeKey(k);
+  renderAll();
+}
+
+function mazeCellKey(m, x, y) { return x + ',' + y; }
+
+function currentCellMonsters() {
+  const m = G.maze;
+  const key = mazeCellKey(m, m.player.x, m.player.y);
+  return m.monsters[key] || null;
+}
+
+function forwardCell() {
+  const m = G.maze;
+  const d = DIRS[m.player.dir];
+  return { x: m.player.x + d.dx, y: m.player.y + d.dy, side: d.side };
+}
+
+function mazeKey(k) {
+  const m = G.maze;
+  const p = m.player;
+  switch (k) {
+    case 'f': mazeForward(); break;
+    case 'l': p.dir = (p.dir + 3) % 4; sfxStep(); msg('You turn left.', 'dim'); renderMaze(); break;
+    case 'r': p.dir = (p.dir + 1) % 4; sfxStep(); msg('You turn right.', 'dim'); renderMaze(); break;
+    case 'b': p.dir = (p.dir + 2) % 4; sfxStep(); msg('You turn around.', 'dim'); renderMaze(); break;
+    case 'k': mazeKick(); break;
+    case 'o': mazeOpen(); break;
+    case 'c': mazeCamp(); break;
+    case 's': mazeStairs(); break;
+    case 'e': exitMaze(); break;
+    case 'q': mazeQuit(); break;
+    case 'm': G.automap = !G.automap; renderMaze(); break;
+  }
+}
+
+function mazeForward() {
+  const m = G.maze;
+  const p = m.player;
+  const d = DIRS[p.dir];
+  const nx = p.x + d.dx, ny = p.y + d.dy;
+  const wx = wallBetween(m, p.x, p.y, d.side);
+  if (wx === 'door') { msg('A door blocks the way. (O open / K kick)', 'warn'); renderAll(); return; }
+  if (wx === 'wall') { msg('There is a wall.', 'dim'); renderAll(); return; }
+  if (nx < 0 || ny < 0 || nx >= m.size || ny >= m.size) { msg('There is a wall.', 'dim'); renderAll(); return; }
+  // monsters blocking this cell
+  const cellKey = mazeCellKey(m, nx, ny);
+  const here = m.monsters[cellKey];
+  if (here) {
+    startCombat(here.map(g => ({ type: g.type, count: g.count })), cellKey);
+    return;
+  }
+  // random encounter roll
+  if (Math.random() < 0.3) {
+    const groups = rollEncounter(m.floor);
+    startCombat(groups);
+    return;
+  }
+  p.x = nx; p.y = ny;
+  sfxStep();
+  const arrived = m.monsters[mazeCellKey(m, p.x, p.y)];
+  if (arrived) {
+    startCombat(arrived.map(g => ({ type: g.type, count: g.count })), mazeCellKey(m, p.x, p.y));
+    return;
+  }
+  if (isStairs(m, p.x, p.y)) {
+    msg('You see the stairs. (S to descend)', 'good');
+  }
+  renderMaze();
+}
+
+function isStairs(m, x, y) {
+  return (x === m.stairsDown.x && y === m.stairsDown.y) || (x === m.stairsUp.x && y === m.stairsUp.y);
+}
+
+function currentDoor() {
+  const m = G.maze;
+  const p = m.player;
+  const d = DIRS[p.dir];
+  return doorAt(m, p.x, p.y, d.side);
+}
+
+function mazeKick() {
+  const door = currentDoor();
+  if (!door) { msg('No door in front.', 'dim'); renderMaze(); return; }
+  if (door.open) { msg('Door already open.', 'dim'); renderMaze(); return; }
+  if (!door.locked) { msg('Not locked — try O.', 'warn'); renderMaze(); return; }
+  if (Math.random() < 0.4) {
+    door.open = true;
+    msg('You kick the door open!', 'good');
+    sfxHeal();
+  } else {
+    msg('The kick fails. The door holds.', 'warn');
+    sfxBad();
+  }
+  renderMaze();
+}
+
+function mazeOpen() {
+  const door = currentDoor();
+  if (!door) { msg('No door in front.', 'dim'); renderMaze(); return; }
+  if (door.open) { msg('Door already open.', 'dim'); renderMaze(); return; }
+  if (door.locked) { msg('Locked. Try K.', 'warn'); renderMaze(); return; }
+  door.open = true;
+  msg('You open the door.', 'good');
+  renderMaze();
+}
+
+function mazeCamp() {
+  // heal 50%
+  for (const c of aliveParty()) {
+    if (c.status !== 'DEAD' && c.status !== 'ASHES') {
+      const heal = Math.max(1, Math.floor(c.maxHp * 0.5));
+      c.hp = Math.min(c.maxHp, c.hp + heal);
+    }
+  }
+  G.day++;
+  msg('The party camps for the night. Day ' + G.day, 'good');
+  // interruption chance
+  if (Math.random() < 0.4) {
+    const cellKey = mazeCellKey(G.maze, G.maze.player.x, G.maze.player.y);
+    const here = G.maze.monsters[cellKey];
+    const groups = here ? here.map(g => ({ type: g.type, count: g.count })) : rollEncounter(G.maze.floor);
+    startCombat(groups, cellKey);
+    return;
+  }
+  sfxHeal();
+  renderMaze();
+}
+
+function mazeStairs() {
+  const m = G.maze;
+  const p = m.player;
+  const isDown = p.x === m.stairsDown.x && p.y === m.stairsDown.y;
+  const isUp = p.x === m.stairsUp.x && p.y === m.stairsUp.y;
+  if (!isDown && !isUp) { msg('No stairs here.', 'dim'); renderMaze(); return; }
+  if (isDown) {
+    G.floor += 1;
+    G.maze = genMaze(G.floor);
+    msg('You descend to floor ' + G.floor + '.', 'good');
+  } else {
+    if (G.floor <= 1) { exitMaze(); return; }
+    G.floor -= 1;
+    G.maze = genMaze(G.floor);
+    msg('You ascend to floor ' + G.floor + '.', 'good');
+  }
+  renderMaze();
+}
+
+function exitMaze() {
+  G.maze = null;
+  msg('Back in town.', 'dim');
+  renderTown();
+}
+
+function mazeQuit() {
+  saveGame();
+  msg('Game saved. Back to town.', 'dim');
+  G.maze = null;
+  renderTown();
+}
+
+
+/* ---------------- COMBAT -------------------- */
+function startCombat(groups, cellKey) {
+  if (!groups || groups.length === 0) { renderMaze(); return; }
+  const comp = { groups: [], round: 1, turnIdx: 0, phase: 'party', cellKey: cellKey || null };
+  for (const g of groups) {
+    const def = MONSTERS[g.type];
+    if (!def) continue;
+    const totalHp = def.hp * g.count;
+    comp.groups.push({ type: g.type, count: g.count, hp: totalHp, maxHp: totalHp, ac: def.ac, dmg: def.dmg, xp: def.xp, gold: def.gold, asleep: false });
+  }
+  if (comp.groups.length === 0) { renderMaze(); return; }
+  G.combat = comp;
+  G.view = 'combat';
+  msg('Encounter! ' + describeGroups(groups) + '!', 'warn');
+  sfxBad();
+  comp.acted = [];
+  comp.turnIdx = firstActive(0);
+  renderCombat();
+}
+
+/* Returns the first conscious, living party member at or after index `start`.
+   Does NOT wrap: the caller passes start = turnIdx + 1 to advance the round. */
+function firstActive(start) {
+  const party = G.party;
+  for (let i = start; i < party.length; i++) {
+    const c = party[i];
+    if (c.status !== 'DEAD' && c.status !== 'ASHES' && c.status !== 'ASLEEP' && c.hp > 0) return i;
+  }
+  return -1;
+}
+
+function aliveGroups() { return G.combat.groups.filter(g => g.hp > 0); }
+
+function renderCombat() {
+  if (!G.combat) return;
+  hideOverlay();
+  setPrompt('COMBAT', 'ROUND ' + G.combat.round + '  |  FLOOR ' + G.floor);
+  renderKeystrip([
+    { label: 'F Fight', key: 'f' },
+    { label: 'C Cast', key: 'c' },
+    { label: 'U Use', key: 'u' },
+    { label: 'R Run', key: 'r' },
+    { label: 'P Pass', key: 'p' },
+  ]);
+  G.handler = k => combatKey(k);
+  renderAll();
+}
+
+function combatKey(k) {
+  const comp = G.combat;
+  if (!comp) { renderMaze(); return; }
+  const c = G.party[comp.turnIdx];
+  if (!c || c.status === 'DEAD' || c.status === 'ASHES') { nextTurn(); renderCombat(); return; }
+  if (k === 'p') { nextTurn(); renderCombat(); return; }
+  if (k === 'r') { combatRun(); return; }
+  if (k === 'f') { combatAttack(c); return; }
+  if (k === 'c') { showSpellMenu(c); return; }
+  if (k === 'u') { combatUse(c); return; }
+}
+
+function combatAttack(c) {
+  const comp = G.combat;
+  const groups = aliveGroups();
+  if (!groups.length) { victory(); return; }
+  if (groups.length > 1) { chooseTarget(c, groups, g => resolveAttack(c, g)); return; }
+  resolveAttack(c, groups[0]);
+}
+
+/* Let the player pick which monster group to hit when more than one is alive. */
+function chooseTarget(c, groups, cb) {
+  const rows = groups.map((g, i) =>
+    '<div style="display:flex; justify-content:space-between; padding:6px; border-bottom:1px dotted #222; gap:10px">' +
+    '<span><b>' + (i + 1) + '.</b> ' + groupName(g.type, g.count) +
+    ' <span style="color:#888">(' + g.hp + '/' + g.maxHp + ' HP, AC ' + g.ac + ')</span></span>' +
+    '<button class="btn" data-action="target:' + i + '">STRIKE</button></div>').join('');
+  showOverlay('<h2>' + escapeHtml(c.name) + ' — CHOOSE A TARGET</h2><div style="min-width:420px">' + rows + '</div>');
+  G.handler = k => {
+    const m = /^target:(\d+)$/.exec(k);
+    if (m && groups[+m[1]]) { hideOverlay(); cb(groups[+m[1]]); return; }
+    if (/^[1-9]$/.test(k) && groups[+k - 1]) { hideOverlay(); cb(groups[+k - 1]); return; }
+    if (k === 'escape') { hideOverlay(); renderCombat(); }
+  };
+}
+
+function resolveAttack(c, target) {
+  const wp = WEAPONS.find(w => w.id === c.weapon);
+  const wpBonus = wp ? wp.bonus : 0;
+  const wpLo = wp ? wp.dmg[0] : 1, wpHi = wp ? wp.dmg[1] : 4;
+  const roll = roll3d6() + Math.floor(c.level / 3);
+  const hit = roll >= target.ac;
+  if (hit) {
+    const dmg = ri(wpLo, wpHi) + wpBonus;
+    target.hp -= dmg;
+    sfxHit();
+    msg(c.name + ' hits ' + groupName(target.type, target.count) + ' for ' + dmg + '.', 'good');
+    if (target.hp <= 0) {
+      msg(groupName(target.type, target.count) + ' defeated!', 'good');
+      sfxHeal();
+    }
+  } else {
+    msg(c.name + ' misses ' + groupName(target.type, target.count) + '.', 'dim');
+  }
+  if (aliveGroups().length === 0) { victory(); return; }
+  nextTurn(); renderCombat();
+}
+
+function showSpellMenu(c) {
+  const spells = c.spellsKnown || [];
+  if (spells.length === 0) { msg('No spells known.', 'warn'); renderCombat(); return; }
+  if (c.sp <= 0) { msg('No SP left.', 'warn'); renderCombat(); return; }
+  const rows = spells.map(s => {
+    const sp = SPELLS[s];
+    return '<div style="display:flex; justify-content:space-between; padding:6px; border-bottom:1px dotted #222; gap:8px"><span><b>' + sp.name + '</b> <span style="color:#888">' + sp.desc + '</span></span><button class="btn" data-action="cast:' + s + '">CAST</button></div>';
+  }).join('');
+  showOverlay('<h2>CAST</h2><div style="max-height:280px; overflow:auto; min-width:380px">' + rows + '</div><button class="btn" data-action="back">BACK</button>');
+  G.handler = k => {
+    if (k === 'back' || k === 'escape') { renderCombat(); return; }
+    const m = /^cast:(.+)$/.exec(k);
+    if (m) { castSpell(c, m[1]); return; }
+  };
+}
+
+function castSpell(c, spellId) {
+  const sp = SPELLS[spellId];
+  if (!sp) { renderCombat(); return; }
+  if (c.sp <= 0) { msg('No SP left.', 'warn'); renderCombat(); return; }
+  c.sp -= 1;
+  hideOverlay();
+  const healGroup = sp.heal || sp.effect === 'cure';
+  if (healGroup) {
+    const list = aliveParty().filter(a => a.status !== 'DEAD' && a.status !== 'ASHES');
+    if (sp.target === 'group') {
+      const heal = ri(sp.heal[0], sp.heal[1]);
+      for (const a of list) a.hp = Math.min(a.maxHp, a.hp + heal);
+      msg(c.name + ' casts ' + sp.name + ' — party healed ' + heal + '.', 'good');
+      sfxHeal();
+    } else {
+      // single target selection
+      showAllyTarget(c, sp, list);
+      return;
+    }
+  } else {
+    // damage/sleep targeting enemy groups
+    const groups = aliveGroups();
+    if (!groups.length) { victory(); return; }
+    if (sp.target === 'group' && sp.effect !== 'sleep') {
+      // pick a group to hit
+      showGroupTarget(c, sp, groups);
+      return;
+    }
+    if (sp.effect === 'sleep') {
+      showGroupTarget(c, sp, groups);
+      return;
+    }
+    // single-group damage
+    showGroupTarget(c, sp, groups);
+    return;
+  }
+  if (checkCombatEnd()) return;
+  nextTurn(); renderCombat();
+}
+
+function showAllyTarget(c, sp, list) {
+  const rows = list.map((a, i) => '<div style="display:flex; justify-content:space-between; padding:4px 6px; border-bottom:1px dotted #222"><span>' + escapeHtml(a.name) + ' <span style="color:#888">' + a.status + ' ' + a.hp + '/' + a.maxHp + '</span></span><button class="btn" data-action="ally:' + i + '">TARGET</button></div>').join('');
+  showOverlay('<h2>TARGET ' + sp.name + '</h2><div>' + rows + '</div><button class="btn" data-action="back">BACK</button>');
+  G.handler = k => {
+    if (k === 'back' || k === 'escape') { showSpellMenu(c); return; }
+    const m = /^ally:(\d+)$/.exec(k);
+    if (m) { resolveAllySpell(c, sp, list[parseInt(m[1], 10)]); return; }
+  };
+}
+
+function resolveAllySpell(c, sp, ally) {
+  if (!ally) { showSpellMenu(c); return; }
+  hideOverlay();
+  if (sp.effect === 'cure') {
+    ally.status = 'OK';
+    msg(c.name + ' cures ' + ally.name + '.', 'good');
+    sfxHeal();
+  } else if (sp.heal) {
+    const heal = ri(sp.heal[0], sp.heal[1]);
+    ally.hp = Math.min(ally.maxHp, ally.hp + heal);
+    msg(c.name + ' casts ' + sp.name + ' on ' + ally.name + ' — healed ' + heal + '.', 'good');
+    sfxHeal();
+  }
+  if (checkCombatEnd()) return;
+  nextTurn(); renderCombat();
+}
+
+function showGroupTarget(c, sp, groups) {
+  const rows = groups.map((g, i) => '<div style="display:flex; justify-content:space-between; padding:4px 6px; border-bottom:1px dotted #222"><span>' + groupName(g.type, g.count) + ' <span style="color:#888">HP ' + g.hp + '/' + g.maxHp + '</span></span><button class="btn" data-action="group:' + i + '">TARGET</button></div>').join('');
+  showOverlay('<h2>TARGET ' + sp.name + '</h2><div>' + rows + '</div><button class="btn" data-action="back">BACK</button>');
+  G.handler = k => {
+    if (k === 'back' || k === 'escape') { showSpellMenu(c); return; }
+    const m = /^group:(\d+)$/.exec(k);
+    if (m) { resolveGroupSpell(c, sp, groups[parseInt(m[1], 10)]); return; }
+  };
+}
+
+function resolveGroupSpell(c, sp, target) {
+  hideOverlay();
+  if (!target) { showSpellMenu(c); return; }
+  if (sp.effect === 'sleep') {
+    target.asleep = true;
+    msg(c.name + ' casts ' + sp.name + ' — ' + groupName(target.type, target.count) + ' sleep.', 'good');
+    sfxHeal();
+  } else if (sp.dmg) {
+    const dmg = ri(sp.dmg[0], sp.dmg[1]);
+    target.hp -= dmg;
+    msg(c.name + ' casts ' + sp.name + ' on ' + groupName(target.type, target.count) + ' — ' + dmg + '.', 'good');
+    sfxHit();
+    if (target.hp <= 0) msg(groupName(target.type, target.count) + ' defeated!', 'good');
+  }
+  if (aliveGroups().length === 0) { victory(); return; }
+  nextTurn(); renderCombat();
+}
+
+function combatUse(c) {
+  if (c.misc && c.misc.includes('potion')) {
+    c.misc.splice(c.misc.indexOf('potion'), 1);
+    const heal = ri(1, 6);
+    c.hp = Math.min(c.maxHp, c.hp + heal);
+    msg(c.name + ' uses a potion — heals ' + heal + '.', 'good');
+    sfxHeal();
+  } else {
+    msg(c.name + ' has no potions.', 'warn');
+  }
+  nextTurn(); renderCombat();
+}
+
+function combatRun() {
+  const c = G.party[G.combat.turnIdx];
+  const roll = roll3d6() + Math.floor((c ? c.stats.agi : 6) / 3);
+  if (roll >= 13) {
+    msg('The party flees!', 'good');
+    G.combat = null;
+    renderMaze();
+    return;
+  }
+  msg('Could not escape!', 'warn');
+  enemyPhase();
+}
+
+function nextTurn() {
+  const comp = G.combat;
+  if (!comp) return;
+  comp.turnIdx = firstActive(comp.turnIdx + 1);
+  if (comp.turnIdx === -1) { enemyPhase(); return; }
+}
+
+function enemyPhase() {
+  const comp = G.combat;
+  if (!comp) return;
+  const targets = aliveParty();
+  for (const g of aliveGroups()) {
+    if (g.asleep) { msg(groupName(g.type, g.count) + ' stir from sleep.', 'dim'); continue; }
+    if (!targets.length) break;
+    for (let n = 0; n < g.count; n++) {
+      const t = targets[ri(0, targets.length - 1)];
+      const ac = partyAC(t);
+      const roll = roll3d6() + (g.count > 2 ? 1 : 0);
+      if (roll >= ac) {
+        const dmg = ri(g.dmg[0], g.dmg[1]);
+        t.hp -= dmg;
+        sfxHit();
+        msg(g.type + ' strikes ' + t.name + ' for ' + dmg + '.', 'bad');
+        if (t.hp <= 0) {
+          t.hp = 0;
+          t.status = 'DEAD';
+          msg(t.name + ' falls!', 'bad');
+          sfxBad();
+          const k = targets.indexOf(t);
+          if (k >= 0) targets.splice(k, 1);
+        }
+      } else {
+        msg(g.type + ' misses ' + t.name + '.', 'dim');
+      }
+    }
+  }
+  if (checkCombatEnd()) return;
+  for (const c of G.party) if (c.status === 'ASLEEP') c.status = 'OK';
+  comp.round += 1;
+  comp.turnIdx = firstActive(0);
+  if (comp.turnIdx === -1) { defeat(); return; }
+  renderCombat();
+}
+
+function checkCombatEnd() {
+  if (!G.combat) return true;
+  if (aliveGroups().length === 0) { victory(); return true; }
+  if (partyDead()) { defeat(); return true; }
+  return false;
+}
+
+function victory() {
+  const comp = G.combat;
+  if (!comp) return;
+  const xp = comp.groups.reduce((s, g) => s + g.xp * g.count, 0);
+  const gold = comp.groups.reduce((s, g) => s + g.gold * g.count, 0);
+  xpGain(xp);
+  G.gold += gold;
+  msg('Victory! +' + xp + ' XP, +' + gold + ' GP.', 'good');
+  sfxHeal();
+  // clear monsters in the cell we were encountering
+  if (G.maze && comp.cellKey != null) {
+    G.maze.monsters[comp.cellKey] = null;
+  }
+  G.combat = null;
+  checkLevelUp();
+  renderMaze();
+}
+
+function defeat() {
+  msg('The party is wiped out...', 'bad');
+  G.combat = null;
+  renderTown();
+}
+
+
+/* ---------------- INPUT / BOOT -------------------- */
+function doKey(k) {
+  const h = G.handler;
+  if (h) h(k);
+}
+
+function newGame() {
+  Object.assign(G, defaultState());
+  clearMsgs();
+  hideOverlay();
+  msg('A new adventure begins...', 'good');
+  renderTown();
+}
+
+function continueGame() {
+  const s = loadGame();
+  if (!s) {
+    msg('No save found.', 'bad');
+    titleScreen();
+    return;
+  }
+  Object.assign(G, s);
+  clearMsgs();
+  hideOverlay();
+  msg('Save loaded — Day ' + s.day, 'good');
+  if (s.view === 'maze' || s.view === 'combat') renderMaze();
+  else if (s.view === 'town' || s.view === 'chargen') renderTown();
+  else renderTown();
+  renderAll();
+}
+
+function wireLogScroll() {
+  const el = msgsEl();
+  if (!el) return;
+  el.addEventListener('scroll', updateLogAffordance, { passive: true });
+}
+
+function boot() {
+  initView();
+  watchViewSize();
+  wireLogScroll();
+  clearMsgs();
+  window.addEventListener('keydown', e => {
+    const t = e.target;
+    const isInput = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase();
+    if (isInput) {
+      if (k === 'enter') { e.preventDefault(); doKey('enter'); }
+      return;
+    }
+    if (k === 'enter') { e.preventDefault(); doKey('enter'); return; }
+    if (k === 'escape') { e.preventDefault(); doKey('escape'); return; }
+    if (k === ' ') { e.preventDefault(); doKey('enter'); return; }
+    if (/^[a-z0-9]$/.test(k) || k === 'tab') { e.preventDefault(); doKey(k); }
+  });
+  titleScreen();
+}
+
+window.addEventListener('load', boot);
+
+</script>
+</body>
+</html>

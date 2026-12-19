@@ -1,0 +1,13 @@
+# Runtime & server logs
+serve.log
+serve.err.log
+*.log
+
+# Generated build intermediates & partial backup
+parts/_concat.js
+index.partial.html
+
+# OS & Python artifacts
+.DS_Store
+__pycache__/
+*.py[cod]
