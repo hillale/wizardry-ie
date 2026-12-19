@@ -1,57 +1,66 @@
-/* ---------------- INPUT / BOOT -------------------- */
+/* ---------------- INPUT / BOOT ---------------- */
 function doKey(k) {
-  const h = G.handler;
-  if (h) h(k);
+  if (typeof G.handler === 'function') G.handler(k);
 }
 
-function newGame() {
+function startEmptyCastle() {
   Object.assign(G, defaultState());
-  clearMsgs();
   hideOverlay();
-  msg('A new adventure begins...', 'good');
-  renderTown();
+  renderCastle();
+}
+
+function startQuickClassic() {
+  Object.assign(G, defaultState());
+  seedClassicParty();
+  saveGame();
+  hideOverlay();
+  renderCastle();
 }
 
 function continueGame() {
   const s = loadGame();
-  if (!s) {
-    msg('No save found.', 'bad');
-    titleScreen();
+  if (!s || !Array.isArray(s.roster)) {
+    startQuickClassic();
     return;
   }
-  Object.assign(G, s);
-  clearMsgs();
+  Object.assign(G, defaultState(), s);
+  G.combat = null;
+  G.chest = null;
+  G.chargen = null;
   hideOverlay();
-  msg('Save loaded — Day ' + s.day, 'good');
-  if (s.view === 'maze' || s.view === 'combat') renderMaze();
-  else if (s.view === 'town' || s.view === 'chargen') renderTown();
-  else renderTown();
-  renderAll();
-}
-
-function wireLogScroll() {
-  const el = msgsEl();
-  if (!el) return;
-  el.addEventListener('scroll', updateLogAffordance, { passive: true });
+  if (s.view === 'maze' && aliveParty().length) renderMaze();
+  else renderCastle();
 }
 
 function boot() {
-  initView();
+  Object.assign(G, defaultState());
   watchViewSize();
-  wireLogScroll();
-  clearMsgs();
   window.addEventListener('keydown', e => {
     const t = e.target;
     const isInput = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
-    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase();
+    const raw = e.key;
+    const k = raw.toLowerCase();
+
     if (isInput) {
       if (k === 'enter') { e.preventDefault(); doKey('enter'); }
+      else if (k === 'escape') { e.preventDefault(); doKey('escape'); }
       return;
     }
-    if (k === 'enter') { e.preventDefault(); doKey('enter'); return; }
-    if (k === 'escape') { e.preventDefault(); doKey('escape'); return; }
-    if (k === ' ') { e.preventDefault(); doKey('enter'); return; }
-    if (/^[a-z0-9]$/.test(k) || k === 'tab') { e.preventDefault(); doKey(k); }
+
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    if (k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright') {
+      e.preventDefault(); doKey(k); return;
+    }
+    if (k === 'enter' || k === 'escape' || k === ' ') {
+      e.preventDefault(); doKey(k === ' ' ? 'enter' : k); return;
+    }
+    if (k === '+' || k === '=' || k === '-') {
+      e.preventDefault(); doKey(k); return;
+    }
+    if (/^[a-z0-9]$/.test(k)) {
+      e.preventDefault(); doKey(k);
+    }
   });
   titleScreen();
 }
